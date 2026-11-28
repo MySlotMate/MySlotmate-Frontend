@@ -137,19 +137,42 @@ export function VerifyToEarnSheet({
   );
 }
 
+/**
+ * Moments when a free host is most ready to verify. They change the card's
+ * heading only for hosts who haven't applied (not in review, not declined).
+ */
+const MOMENT_COPY = {
+  first_event_done: {
+    title: "Your first event is done",
+    body: "Nice work. Get verified to charge for tickets next time and get paid straight to your bank.",
+  },
+  outgrown: {
+    title: "You've outgrown free hosting",
+    body: `You're at the free limit of ${FREE_HOST_LIMITS.maxActiveEvents} live events. Get verified to host more events and guests, and to sell tickets.`,
+  },
+} as const;
+
+export type VerifyMoment = keyof typeof MOMENT_COPY;
+
 /** Progress card on the dashboard for hosts who aren't verified yet. */
 export function VerifyToEarnCard({
   applicationStatus,
   isPhoneVerified,
   isIdentityVerified,
+  moment,
 }: {
   applicationStatus: string | null;
   isPhoneVerified?: boolean;
   isIdentityVerified?: boolean;
+  moment?: VerifyMoment | null;
 }) {
-  const copy = statusCopy(applicationStatus);
+  const base = statusCopy(applicationStatus);
   const submitted =
     applicationStatus === "pending" || applicationStatus === "under_review";
+  const copy =
+    moment && !submitted && applicationStatus !== "rejected"
+      ? { ...base, ...MOMENT_COPY[moment] }
+      : base;
   const steps = [
     { label: "Phone number verified", done: Boolean(isPhoneVerified) },
     { label: "Aadhaar verified", done: Boolean(isIdentityVerified) },
@@ -211,19 +234,32 @@ export function VerifyToEarnCard({
   );
 }
 
-/** Replaces the Earnings page for hosts who can't earn yet. */
+/**
+ * Replaces a page that needs verification (Earnings, Promote, Premium) for
+ * hosts who aren't verified yet. `reason` says why this page is locked.
+ */
 export function StartEarning({
   applicationStatus,
+  icon: Icon = Wallet,
+  reason,
 }: {
   applicationStatus: string | null;
+  icon?: React.ComponentType<{ className?: string }>;
+  reason?: string;
 }) {
   const copy = statusCopy(applicationStatus);
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center px-2 py-10 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-[#A020F0]/20 text-[#D8B4FE]">
-        <Wallet className="h-8 w-8" />
+      <span className="relative flex h-16 w-16 items-center justify-center rounded-3xl bg-[#A020F0]/20 text-[#D8B4FE]">
+        <Icon className="h-8 w-8" />
+        {reason && (
+          <Lock className="absolute -right-1.5 -bottom-1.5 h-6 w-6 rounded-full bg-[#080914] p-1 text-white/70" />
+        )}
       </span>
-      <h1 className="font-outfit mt-5 text-[28px] leading-tight font-semibold text-white">
+      {reason && <p className="mt-5 text-sm text-[#D8B4FE]">{reason}</p>}
+      <h1
+        className={`font-outfit ${reason ? "mt-1" : "mt-5"} text-[28px] leading-tight font-semibold text-white`}
+      >
         {copy.title}
       </h1>
       <p className="mt-2 text-[15px] text-white/60">{copy.body}</p>

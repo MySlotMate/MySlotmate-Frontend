@@ -31,6 +31,8 @@ import {
 import EventCover from "~/components/EventCover";
 import PromotePlan from "~/components/host-dashboard/boost/PromotePlan";
 import { BOOST_PLAN_ENABLED } from "~/lib/boostPlan";
+import { useHostTier } from "~/hooks/useHostTier";
+import { StartEarning } from "~/components/host-dashboard/VerifyToEarn";
 
 const card = "rounded-2xl border border-white/10 bg-[#121426]";
 
@@ -351,7 +353,24 @@ function LegacyPromotePage() {
   );
 }
 
-/** The paid-budget Boost's Promote when it's switched on, else today's. */
+/**
+ * The paid-budget Boost's Promote when it's switched on, else today's.
+ * Boost is for verified hosts: free hosts see it locked, with why.
+ */
 export default function PromotePage() {
+  const { isVerified, isLoading, applicationStatus } = useHostTier();
+  if (BOOST_ENABLED || BOOST_PLAN_ENABLED) {
+    if (isLoading) return <div className="min-h-screen bg-[#080914]" />;
+    if (!isVerified)
+      return (
+        <main className="min-h-screen bg-[#080914] px-4 py-6 sm:px-6 md:py-10">
+          <StartEarning
+            applicationStatus={applicationStatus}
+            icon={FiTrendingUp}
+            reason="Promoting events with Boost is for verified hosts. Your events are free, so there are no tickets to promote yet."
+          />
+        </main>
+      );
+  }
   return BOOST_PLAN_ENABLED ? <PromotePlan /> : <LegacyPromotePage />;
 }

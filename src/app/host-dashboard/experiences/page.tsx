@@ -844,11 +844,28 @@ export default function ExperiencesPage() {
     );
   }
 
+  // Explorers who haven't hosted yet have no host record: invite them to
+  // host their first free event instead of showing an error.
   if (!host) {
     return (
       <div className="msm-dark-form min-h-screen bg-[#080914] pb-10 text-white">
-        <div className="flex min-h-[60vh] items-center justify-center">
-          <p className="text-[#A5A8C3]">Host profile not found.</p>
+        <div className="flex min-h-[60vh] flex-col items-center justify-center px-4 text-center">
+          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white/[0.06]">
+            <LuBookOpen className="h-8 w-8 text-[#777B98]" />
+          </div>
+          <h3 className="text-lg font-semibold text-white">
+            Host your first free event
+          </h3>
+          <p className="mt-1 max-w-sm text-sm text-[#A5A8C3]">
+            Anyone on Myslotmate can host free events. Your events, bookings and
+            guests will show up here.
+          </p>
+          <button
+            onClick={() => router.push("/host-dashboard/experiences/new")}
+            className="mt-4 rounded-lg bg-[#A020F0] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8A1AD0]"
+          >
+            Create New Experience
+          </button>
         </div>
       </div>
     );

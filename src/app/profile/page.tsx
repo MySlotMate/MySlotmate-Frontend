@@ -8,6 +8,7 @@ import {
   CalendarHeart,
   ChevronRight,
   Compass,
+  LayoutDashboard,
   Mail,
   Settings,
   Pencil,
@@ -51,6 +52,7 @@ import { computeBadges } from "~/lib/badges";
 import { categoryOf } from "~/lib/categories";
 import { useConnections } from "~/lib/connections";
 import { formatIST } from "~/lib/datetime";
+import { FREE_HOST_LIMITS, VERIFY_HREF } from "~/lib/hostTier";
 import type { HostDTO } from "~/lib/api";
 import EventCover from "~/components/EventCover";
 
@@ -320,20 +322,46 @@ export default function ProfilePage() {
       {roleReady && !isApproved && (
         <div className="rounded-2xl border border-[#A020F0]/30 bg-gradient-to-br from-[#3B1772]/60 to-transparent p-4">
           <p className="text-sm font-semibold">
-            {hosting.length ? "Get verified to earn" : "Share what you love"}
+            {hosting.length ? "Your hosting" : "Try hosting, free"}
           </p>
           <p className="mt-1 text-xs leading-5 text-white/60">
             {hosting.length
-              ? "Verified hosts sell tickets, get paid out and earn a host badge."
-              : "Host a free experience and your profile shows it up front."}
+              ? `${hosting.length} free event${hosting.length === 1 ? "" : "s"} hosted. `
+              : "Host a free experience and run it from your host dashboard. "}
+            Free events take up to {FREE_HOST_LIMITS.maxGuests} guests, with{" "}
+            {FREE_HOST_LIMITS.maxActiveEvents} live at a time.
           </p>
-          <button
-            type="button"
-            onClick={handleListTimeClick}
-            className="mt-3 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#1D1140] transition hover:bg-white/90"
-          >
-            {hosting.length ? "Start earning" : "Host for free"}
-          </button>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            {hosting.length ? (
+              <Link
+                href="/host-dashboard"
+                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#1D1140] transition hover:bg-white/90"
+              >
+                Host dashboard
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={handleListTimeClick}
+                className="rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-[#1D1140] transition hover:bg-white/90"
+              >
+                Host for free
+              </button>
+            )}
+            {host?.application_status === "pending" ||
+            host?.application_status === "under_review" ? (
+              <span className="text-xs text-white/55">
+                Your application is in review
+              </span>
+            ) : (
+              <Link
+                href={VERIFY_HREF}
+                className="text-xs font-semibold text-[#D8B4FE] transition hover:text-white"
+              >
+                Get verified to earn
+              </Link>
+            )}
+          </div>
         </div>
       )}
       {(host?.expertise_tags?.length ?? 0) > 0 && (
@@ -424,9 +452,14 @@ export default function ProfilePage() {
                           <Pencil className="h-4 w-4" /> Edit profile
                         </SecondaryButton>
                       )}
-                      {host?.slug && (
+                      {isApproved && host?.slug ? (
                         <SecondaryButton href={`/host/${host.slug}`}>
                           Public view
+                        </SecondaryButton>
+                      ) : (
+                        // Explorers host free events from the same dashboard.
+                        <SecondaryButton href="/host-dashboard">
+                          <LayoutDashboard className="h-4 w-4" /> Host dashboard
                         </SecondaryButton>
                       )}
                     </>

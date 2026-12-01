@@ -114,7 +114,8 @@ export default function AccountSheet({
   const isHost = hostStatus === "approved";
   const underReview = hostStatus === "pending" || hostStatus === "under_review";
   const contact = user.phoneNumber ?? user.email;
-  const canHostDash = isHost || hasCoHostInvites;
+  // Everyone signed in can host free events, so the dashboard is for all.
+  // Verification only unlocks earning, Boost and Premium.
 
   // The four things each kind of person opens most.
   const shortcuts: TileProps[] = isHost
@@ -156,17 +157,11 @@ export default function AccountSheet({
           icon: <Users className="h-5 w-5" />,
           label: "Connections",
         },
-        canHostDash
-          ? {
-              href: "/host-dashboard/co-hosting",
-              icon: <LayoutDashboard className="h-5 w-5" />,
-              label: "Co-hosting",
-            }
-          : {
-              href: "/notifications",
-              icon: <Bell className="h-5 w-5" />,
-              label: "Alerts",
-            },
+        {
+          href: "/host-dashboard",
+          icon: <LayoutDashboard className="h-5 w-5" />,
+          label: "Hosting",
+        },
       ];
 
   return createPortal(
@@ -333,8 +328,8 @@ export default function AccountSheet({
             ))}
           </div>
 
-          {/* Become a host: for people who haven't applied yet */}
-          {!hostStatus && (
+          {/* Get verified: for free hosts who haven't applied, or were declined */}
+          {!isHost && !underReview && (
             <button
               type="button"
               onClick={() => {
@@ -348,10 +343,10 @@ export default function AccountSheet({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">
-                  Become a host
+                  Get verified to earn
                 </span>
                 <span className="block text-xs text-white/55">
-                  Host free or paid experiences and earn
+                  Sell tickets, get paid and unlock Boost
                 </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />
@@ -372,46 +367,61 @@ export default function AccountSheet({
             </div>
           )}
 
-          {canHostDash && (
-            <Group title="Hosting">
-              {isHost && (
-                <>
-                  <Row
-                    href="/host-dashboard/experiences/new"
-                    onClick={onClose}
-                    icon={<PlusCircle className={ICON} />}
-                    label="Create an experience"
-                  />
-                  <Row
-                    href="/host-dashboard/experiences"
-                    onClick={onClose}
-                    icon={<CalendarCheck className={ICON} />}
-                    label="My experiences"
-                  />
-                  <Row
-                    href="/host-dashboard/messages"
-                    onClick={onClose}
-                    icon={<MessageSquare className={ICON} />}
-                    label="Guest messages"
-                  />
-                  <Row
-                    href="/host-dashboard/profile"
-                    onClick={onClose}
-                    icon={<UserRound className={ICON} />}
-                    label="Host profile & photos"
-                  />
-                </>
-              )}
-              {hasCoHostInvites && (
+          <Group title="Hosting">
+            {!isHost && (
+              <>
                 <Row
-                  href="/host-dashboard/co-hosting"
+                  href="/host-dashboard"
                   onClick={onClose}
-                  icon={<Users className={ICON} />}
-                  label="Co-hosting"
+                  icon={<LayoutDashboard className={ICON} />}
+                  label="Host dashboard"
+                  value="Free events"
                 />
-              )}
-            </Group>
-          )}
+                <Row
+                  href="/host-dashboard/experiences/new"
+                  onClick={onClose}
+                  icon={<PlusCircle className={ICON} />}
+                  label="Host a free event"
+                />
+              </>
+            )}
+            {isHost && (
+              <>
+                <Row
+                  href="/host-dashboard/experiences/new"
+                  onClick={onClose}
+                  icon={<PlusCircle className={ICON} />}
+                  label="Create an experience"
+                />
+                <Row
+                  href="/host-dashboard/experiences"
+                  onClick={onClose}
+                  icon={<CalendarCheck className={ICON} />}
+                  label="My experiences"
+                />
+                <Row
+                  href="/host-dashboard/messages"
+                  onClick={onClose}
+                  icon={<MessageSquare className={ICON} />}
+                  label="Guest messages"
+                />
+                <Row
+                  href="/host-dashboard/profile"
+                  onClick={onClose}
+                  icon={<UserRound className={ICON} />}
+                  label="Host profile & photos"
+                />
+              </>
+            )}
+            {hasCoHostInvites && (
+              <Row
+                href="/host-dashboard/co-hosting"
+                onClick={onClose}
+                icon={<Users className={ICON} />}
+                label="Co-hosting"
+              />
+            )}
+          </Group>
 
           <Group title="Account">
             <Row

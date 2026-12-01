@@ -32,6 +32,7 @@ import {
 } from "react-icons/fi";
 import { LuLoader2, LuTicket, LuWallet } from "react-icons/lu";
 import { cancellationCopy } from "~/lib/cancellation";
+import { kindOf } from "~/lib/categories";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { bookingFeeCents } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
@@ -192,6 +193,9 @@ function BookingContent({ eventId }: { eventId: string }) {
   }, []);
 
   const { data: event, isLoading: eventLoading } = useEvent(eventId);
+  // One-on-one listings are "sessions" to the guest; the rest "experiences".
+  const noun: "session" | "experience" =
+    event && kindOf(event) === "session" ? "session" : "experience";
   const { data: host } = usePublicHostProfile(event?.host_id ?? null);
   const {
     data: wallet,
@@ -540,12 +544,12 @@ function BookingContent({ eventId }: { eventId: string }) {
         toast.error(
           myJoinRequest?.status === "pending"
             ? "Your request is still awaiting the host's approval"
-            : "Request to join this experience first",
+            : `Request to join this ${noun} first`,
         );
         return;
       }
       setPasskeyError(true);
-      toast.error("Enter the passkey to book this private experience");
+      toast.error(`Enter the passkey to book this private ${noun}`);
       return;
     }
 
@@ -849,7 +853,7 @@ function BookingContent({ eventId }: { eventId: string }) {
   const startDate = new Date(date || event.time);
   const hasStart = !isNaN(startDate.getTime());
 
-  const cancellationText = cancellationCopy(event.cancellation_policy);
+  const cancellationText = cancellationCopy(event.cancellation_policy, noun);
 
   const payDisabled =
     isSubmitting ||
@@ -1208,8 +1212,8 @@ function BookingContent({ eventId }: { eventId: string }) {
                     <FiLock size={16} /> Request declined
                   </div>
                   <p className="text-sm text-white/60">
-                    The host wasn&apos;t able to accept your request for this
-                    experience.
+                    The host wasn&apos;t able to accept your request for this{" "}
+                    {noun}.
                   </p>
                   {myJoinRequest.review_note && (
                     <p className="mt-2 text-sm text-white/70 italic">
@@ -1220,11 +1224,11 @@ function BookingContent({ eventId }: { eventId: string }) {
               ) : (
                 <div className={`p-4 ${CARD}`}>
                   <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
-                    <FiLock size={16} /> Private experience
+                    <FiLock size={16} /> Private {noun}
                   </div>
                   <p className="mb-3 text-sm text-white/60">
-                    This experience is by request. Send the host your details
-                    and they&apos;ll get back to you.
+                    This {noun} is by request. Send the host your details and
+                    they&apos;ll get back to you.
                   </p>
                   <button
                     type="button"
@@ -1247,7 +1251,7 @@ function BookingContent({ eventId }: { eventId: string }) {
               ) : (
                 <div className={`p-4 ${CARD}`}>
                   <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-white">
-                    <FiLock size={16} /> Private experience
+                    <FiLock size={16} /> Private {noun}
                   </div>
                   <p className="mb-3 text-sm text-white/60">
                     Enter the passkey your host shared to book.

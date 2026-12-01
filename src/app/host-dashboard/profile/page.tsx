@@ -166,7 +166,7 @@ export default function HostProfileEditPage() {
   const total = 6;
   const donePct = Math.round(((total - missing.length) / total) * 100);
 
-  if (isLoading || (!host && validUserId)) {
+  if (isLoading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center bg-[#080914]">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#A020F0] border-t-transparent" />
@@ -178,7 +178,14 @@ export default function HostProfileEditPage() {
     return (
       <main className="mx-auto w-full max-w-3xl px-4 py-10">
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-300">
-          No host profile found. Please apply as a host first.
+          You don&apos;t have a host profile yet. It&apos;s set up when you host
+          your first free event.{" "}
+          <Link
+            href="/host-dashboard/experiences/new"
+            className="font-semibold underline underline-offset-2"
+          >
+            Host a free event
+          </Link>
         </div>
       </main>
     );

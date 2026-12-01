@@ -24,7 +24,10 @@ import { formatIST } from "~/lib/datetime";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { useIdToken } from "~/hooks/useIdToken";
 import { useHostTier } from "~/hooks/useHostTier";
-import { VerifyToEarnCard } from "~/components/host-dashboard/VerifyToEarn";
+import {
+  VerifyToEarnCard,
+  type VerifyMoment,
+} from "~/components/host-dashboard/VerifyToEarn";
 import { FREE_HOST_LIMITS } from "~/lib/hostTier";
 import {
   useCalendarEvents,
@@ -352,6 +355,21 @@ export default function HostTodayPage() {
   const activeEvents = (events ?? []).filter(
     (e) => e.status === "live" || e.status === "paused",
   ).length;
+  // When a free host is most ready to verify: at the live-event limit, or once
+  // an event with guests has happened. Events stay "live" after they end, so
+  // "happened" means no upcoming session left and at least one booking.
+  const verifyMoment: VerifyMoment | null =
+    activeEvents >= FREE_HOST_LIMITS.maxActiveEvents
+      ? "outgrown"
+      : (dashboard?.total_bookings ?? 0) > 0 &&
+          (events ?? []).some(
+            (e) =>
+              e.status !== "draft" &&
+              e.status !== "cancelled" &&
+              new Date(e.next_available_date ?? e.time).getTime() < Date.now(),
+          )
+        ? "first_event_done"
+        : null;
 
   // No host profile just means nothing hosted yet: the page shows its empty
   // states and the "Get verified" card, not an error.
@@ -427,6 +445,7 @@ export default function HostTodayPage() {
               applicationStatus={applicationStatus}
               isPhoneVerified={myHost?.is_phone_verified}
               isIdentityVerified={myHost?.is_identity_verified}
+              moment={verifyMoment}
             />
           )}
 

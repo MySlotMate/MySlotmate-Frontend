@@ -20,6 +20,8 @@ import {
 import { BOOST_PLAN_ENABLED, BOOST_PLAN_MOCK, feeBand } from "~/lib/boostPlan";
 import { pct } from "~/lib/boost";
 import { GRADIENT } from "~/components/host-dashboard/boost/parts";
+import { useHostTier } from "~/hooks/useHostTier";
+import { StartEarning } from "~/components/host-dashboard/VerifyToEarn";
 
 const card = "rounded-2xl border border-white/10 bg-[#121426]";
 
@@ -57,6 +59,21 @@ export default function PremiumPage() {
   const apply = useApplyPremium(idToken);
   const rules = useBoostRules(idToken);
   const [note, setNote] = useState("");
+  const tier = useHostTier();
+
+  if (BOOST_PLAN_ENABLED && tier.isLoading)
+    return <div className="min-h-screen bg-[#080914]" />;
+  // Premium is for verified hosts: free hosts see it locked, with why.
+  if (BOOST_PLAN_ENABLED && !tier.isVerified)
+    return (
+      <main className="min-h-screen bg-[#080914] px-4 py-6 sm:px-6 md:py-10">
+        <StartEarning
+          applicationStatus={tier.applicationStatus}
+          icon={FiZap}
+          reason="Premium is for verified hosts who sell tickets."
+        />
+      </main>
+    );
 
   if (!BOOST_PLAN_ENABLED)
     return (

@@ -1047,6 +1047,8 @@ export default function CreateExperiencePage() {
   // Only certified (professional) hosts may offer 1:1 sessions.
   const isProfessional = Boolean(host?.is_professional);
   const [verifyOpen, setVerifyOpen] = useState(false);
+  // Why the verify sheet opened; the sheet's own default when unset.
+  const [verifyReason, setVerifyReason] = useState<string>();
   // Experiences and 1:1 sessions use different category lists: drop a
   // category that doesn't exist in the newly chosen list.
   useEffect(() => {
@@ -1329,6 +1331,7 @@ export default function CreateExperiencePage() {
     if (!isVerified) {
       if (!form.isFree) {
         updateForm("isFree", true);
+        setVerifyReason(undefined);
         setVerifyOpen(true);
         return;
       }
@@ -1336,15 +1339,17 @@ export default function CreateExperiencePage() {
         form.sessionType !== "one_on_one" &&
         form.maxGroupSize > FREE_HOST_LIMITS.maxGuests
       ) {
-        toast.error(
-          `Free events can have up to ${FREE_HOST_LIMITS.maxGuests} guests. Get verified to host more.`,
+        setVerifyReason(
+          `Free events can have up to ${FREE_HOST_LIMITS.maxGuests} guests.`,
         );
+        setVerifyOpen(true);
         return;
       }
       if (!asDraft && activeEventCount >= FREE_HOST_LIMITS.maxActiveEvents) {
-        toast.error(
-          `Free hosts can have ${FREE_HOST_LIMITS.maxActiveEvents} live events at a time. Save this as a draft, or get verified to host more.`,
+        setVerifyReason(
+          `Free hosts can have ${FREE_HOST_LIMITS.maxActiveEvents} live events at a time. Save this one as a draft, or get verified to host more.`,
         );
+        setVerifyOpen(true);
         return;
       }
       const payment = findOffPlatformPayment(
@@ -2496,8 +2501,12 @@ export default function CreateExperiencePage() {
 
       <VerifyToEarnSheet
         open={verifyOpen}
-        onClose={() => setVerifyOpen(false)}
+        onClose={() => {
+          setVerifyOpen(false);
+          setVerifyReason(undefined);
+        }}
         applicationStatus={applicationStatus}
+        reason={verifyReason}
       />
       <GoogleLogin
         open={showLogin}

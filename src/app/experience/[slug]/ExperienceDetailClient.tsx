@@ -50,6 +50,7 @@ import { toast } from "sonner";
 import { cancellationCopy } from "~/lib/cancellation";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { getMoodDisplayLabel } from "~/lib/moods";
+import { kindOf } from "~/lib/categories";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
 import { useHydrated } from "~/hooks/useHydrated";
 
@@ -67,6 +68,16 @@ const DIVIDER = "border-t border-white/[0.08]";
 // An average of one or two reviews misleads; show "New" until there are 3.
 const MIN_REVIEWS_FOR_RATING = 3;
 const SECTION_H = "font-outfit mb-4 text-lg font-medium text-white";
+
+/**
+ * Hosts often open the description with their own "ABOUT THE SESSION" /
+ * "DESCRIPTION" heading, which only repeats the section's heading. Drop that
+ * one opening paragraph when it is nothing but a generic heading like that.
+ */
+const LEADING_ABOUT_HEADING =
+  /^\s*<p>\s*(?:<(?:strong|em|b)>\s*)*<span class="rt-h[1-3]">\s*(?:about(?:\s+(?:the|this))?(?:\s+(?:session|experience|event|class|workshop|activity|program(?:me)?))?|description|details|overview)\s*:?\s*<\/span>\s*(?:<\/(?:strong|em|b)>\s*)*<\/p>(?:\s*<p>\s*(?:<br\s*\/?>)?\s*<\/p>)*/i;
+const withoutLeadingAboutHeading = (html: string) =>
+  html.replace(LEADING_ABOUT_HEADING, "");
 
 const rupees = (cents: number) => `₹${(cents / 100).toFixed(0)}`;
 
@@ -237,12 +248,24 @@ function BookingPill({
 /* ------------------------------------------------------------------ */
 // One co-host under "Hosted by". Its own component so each id gets its own
 // profile query (hooks can't run in a loop).
-function CoHostRow({ hostId }: { hostId: string }) {
+function CoHostRow({
+  hostId,
+  noun,
+}: {
+  hostId: string;
+  noun: "event" | "session";
+}) {
   const { data: host } = usePublicHostProfile(hostId);
-  return host ? <HostRow host={host} /> : null;
+  return host ? <HostRow host={host} noun={noun} /> : null;
 }
 
-function HostRow({ host }: { host: PublicHostProfileDTO }) {
+function HostRow({
+  host,
+  noun,
+}: {
+  host: PublicHostProfileDTO;
+  noun: "event" | "session";
+}) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
@@ -282,7 +305,7 @@ function HostRow({ host }: { host: PublicHostProfileDTO }) {
           <LuShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
           <span>
             <span className="font-semibold text-amber-200">
-              Community event.
+              Community {noun}.
             </span>{" "}
             This host isn&apos;t verified by Myslotmate. Never pay outside the
             app, and report anything that feels off.
@@ -301,9 +324,11 @@ function LocationSection({
   isOnline,
   meetingLink,
   googleMapsUrl,
+  noun,
 }: {
   location: string | null;
   isOnline: boolean;
+  noun: "event" | "session";
   meetingLink?: string | null;
   googleMapsUrl?: string | null;
 }) {
@@ -323,7 +348,7 @@ function LocationSection({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-white">
-              Online experience
+              {noun === "session" ? "Online session" : "Online experience"}
             </p>
             <p className="text-sm text-white/55">
               {meetingLink
@@ -649,6 +674,8 @@ export default function ExperienceDetailClient({
       ),
     ),
   ];
+  // One-on-one listings are "sessions" on this page; group ones are "events".
+  const noun = kindOf(event) === "session" ? "session" : "event";
   const place = event.is_online
     ? "Online"
     : (event.location ?? "Location shared after booking");
@@ -668,11 +695,11 @@ export default function ExperienceDetailClient({
         Hosted by
       </p>
       <div className="flex flex-col gap-4">
-        <HostRow host={host} />
+        <HostRow host={host} noun={noun} />
         {(event.co_host_ids ?? [])
           .filter((id) => id !== event.host_id)
           .map((id) => (
-            <CoHostRow key={id} hostId={id} />
+            <CoHostRow key={id} hostId={id} noun={noun} />
           ))}
       </div>
     </div>
@@ -713,7 +740,7 @@ export default function ExperienceDetailClient({
     ticketsQs ? `?${ticketsQs}` : ""
   }`;
   const barStatus = hasPassed
-    ? "Event has passed"
+    ? `${noun === "session" ? "Session" : "Event"} has passed`
     : soldOut
       ? "Fully booked"
       : null;
@@ -789,11 +816,11 @@ export default function ExperienceDetailClient({
                   <span className={chip}>
                     {event.is_private ? (
                       <>
-                        <LuLock className="h-3.5 w-3.5" /> Private event
+                        <LuLock className="h-3.5 w-3.5" /> Private {noun}
                       </>
                     ) : (
                       <>
-                        <FiUsers className="h-3.5 w-3.5" /> Public event
+                        <FiUsers className="h-3.5 w-3.5" /> Public {noun}
                       </>
                     )}
                   </span>
@@ -811,6 +838,12 @@ export default function ExperienceDetailClient({
                 <h1 className="font-outfit mt-5 text-[clamp(28px,3.4vw,42px)] leading-[1.1] font-medium tracking-[-0.02em] text-balance text-white">
                   {event.title}
                 </h1>
+
+                {event.hook_line && (
+                  <p className="font-outfit mt-3 text-lg leading-snug text-pretty text-white/70">
+                    {event.hook_line}
+                  </p>
+                )}
 
                 <ul className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[15px] text-white/75">
                   {shownDate && (
@@ -841,7 +874,10 @@ export default function ExperienceDetailClient({
                 {!event.is_free && (
                   <p className="mt-3 flex items-center gap-2 text-sm text-white/60">
                     <FiShield className="h-4 w-4 shrink-0 text-white/45" />
-                    {cancellationCopy(event.cancellation_policy)}
+                    {cancellationCopy(
+                      event.cancellation_policy,
+                      noun === "session" ? "session" : "experience",
+                    )}
                   </p>
                 )}
 
@@ -901,18 +937,14 @@ export default function ExperienceDetailClient({
                 isOnline={event.is_online}
                 meetingLink={joinLink}
                 googleMapsUrl={event.google_maps_url}
+                noun={noun}
               />
 
               <section>
-                <h2 className={SECTION_H}>About the event</h2>
-                {event.hook_line && (
-                  <p className="font-outfit mb-4 text-xl leading-snug font-normal text-white">
-                    {event.hook_line}
-                  </p>
-                )}
+                <h2 className={SECTION_H}>About this {noun}</h2>
                 {event.description ? (
                   <RichTextView
-                    html={event.description}
+                    html={withoutLeadingAboutHeading(event.description)}
                     className="text-[15px] leading-7 !text-white/70 [&_*]:![background-color:transparent] [&_*]:![color:inherit] [&_a]:![color:#B57BFF] [&_h1]:mt-5 [&_h1]:font-semibold [&_h1]:![color:#fff] [&_h2]:mt-5 [&_h2]:font-semibold [&_h2]:![color:#fff] [&_h3]:mt-4 [&_h3]:font-semibold [&_h3]:![color:#fff] [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-2 [&_strong]:![color:#fff] [&_ul]:list-disc [&_ul]:pl-5"
                   />
                 ) : (

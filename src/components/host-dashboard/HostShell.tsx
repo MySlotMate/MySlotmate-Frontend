@@ -174,8 +174,11 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
   const { data: dbProfile } = useMyProfile(validUserId);
   const { data: hostData } = useApplicationStatus(validUserId);
   const verified = hostData?.status?.application_status === "approved";
-  // Earnings stays visible to free hosts, with a lock, so they find it.
-  const locked = (href: string) => !verified && href === EARNINGS.href;
+  // Earnings, Boost and Premium stay visible to free hosts (Explorers), with a
+  // lock, so they know what verification unlocks.
+  const locked = (href: string) =>
+    !verified &&
+    (href === EARNINGS.href || href === PROMOTE.href || href === PREMIUM.href);
   useEffect(() => {
     if (hostData?.status?.id) setStoredHostId(hostData.status.id);
   }, [hostData?.status?.id]);

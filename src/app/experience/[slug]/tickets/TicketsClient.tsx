@@ -23,6 +23,7 @@ import { allInCents, bookingFeeCents } from "~/lib/price";
 import { isUnverifiedHost } from "~/lib/hostTier";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { cancellationCopy } from "~/lib/cancellation";
+import { kindOf } from "~/lib/categories";
 import { formatIST, formatISTTimeRange, sameInstant } from "~/lib/datetime";
 import type { EventDTO, OccurrenceAvailability } from "~/lib/api";
 import { FiAlertTriangle, FiCalendar, FiMinus, FiPlus } from "react-icons/fi";
@@ -408,7 +409,10 @@ export default function TicketsClient({
           )}
 
           <p className="mt-8 text-[13px] leading-5 text-white/50">
-            {cancellationCopy(event.cancellation_policy)}
+            {cancellationCopy(
+              event.cancellation_policy,
+              kindOf(event) === "session" ? "session" : "experience",
+            )}
           </p>
 
           <StickyAction>
@@ -419,7 +423,9 @@ export default function TicketsClient({
               className={WHITE_PILL}
             >
               {eventHasPassed
-                ? "This event has passed"
+                ? kindOf(event) === "session"
+                  ? "This session has passed"
+                  : "This event has passed"
                 : spotsLeft <= 0
                   ? "Fully booked"
                   : passCovers && !isFree

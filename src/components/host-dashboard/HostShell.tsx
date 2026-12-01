@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { goBack } from "~/lib/goBack";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { signOutEverywhere } from "~/lib/signOut";
 import { useQueryClient } from "@tanstack/react-query";
@@ -61,10 +62,7 @@ function BackButton({ className = "" }: { className?: string }) {
       type="button"
       aria-label="Go back"
       title="Back"
-      onClick={() => {
-        if (window.history.length > 1) router.back();
-        else router.push("/");
-      }}
+      onClick={() => goBack(router, "/")}
       className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/75 transition hover:bg-white/10 hover:text-white ${className}`}
     >
       <ArrowLeft className="h-4 w-4" />

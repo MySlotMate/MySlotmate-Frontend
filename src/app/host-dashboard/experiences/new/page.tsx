@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useState, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { goBack } from "~/lib/goBack";
 import AttendeeDetailsConfig from "~/components/host-dashboard/AttendeeDetailsConfig";
 import PayoutTimingFields, {
   refundPayoutSummary,
@@ -1626,7 +1627,7 @@ export default function CreateExperiencePage() {
           {/* Header */}
           <div className="mb-8 flex items-center gap-3">
             <button
-              onClick={() => router.push("/")}
+              onClick={() => goBack(router, "/")}
               className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white transition hover:bg-white/10"
               aria-label="Back to home"
             >

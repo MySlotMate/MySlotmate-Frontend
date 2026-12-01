@@ -927,6 +927,58 @@ export default function ExperienceDetailClient({
                     )}
                   </div>
                 )}
+
+                {/* Packages with their real price, named exactly as on the
+                    tickets step; each opens it with that package picked
+                    (CRO report E7). */}
+                {(event.price_tiers?.length ?? 0) > 1 && (
+                  <ul className="mt-6 divide-y divide-white/[0.08] overflow-hidden rounded-2xl bg-white/[0.07]">
+                    {event.price_tiers.map((t) => {
+                      const price = event.is_free
+                        ? "Free"
+                        : rupees(allInCents(t.price_cents, bookingFee));
+                      const row = (
+                        <>
+                          <span className="font-medium text-white">
+                            {t.name}
+                          </span>
+                          <span className="font-outfit font-semibold text-[#D8B4FE]">
+                            {price}
+                          </span>
+                        </>
+                      );
+                      const rowClass =
+                        "flex items-center justify-between gap-4 px-4 py-3 text-[15px]";
+                      return (
+                        <li key={t.id}>
+                          {barStatus ? (
+                            <div className={rowClass}>{row}</div>
+                          ) : (
+                            <Link
+                              href={`${ticketsHref}${ticketsQs ? "&" : "?"}tier=${encodeURIComponent(t.id)}`}
+                              onClick={() =>
+                                track(
+                                  "add_to_cart",
+                                  ecommerceFor(liveEvent ?? event, {
+                                    unitCents: t.price_cents,
+                                    totalCents: allInCents(
+                                      t.price_cents,
+                                      bookingFee,
+                                    ),
+                                    variant: t.name,
+                                  }),
+                                )
+                              }
+                              className={`${rowClass} transition hover:bg-white/[0.05]`}
+                            >
+                              {row}
+                            </Link>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </header>
 
               {hostedBy && (

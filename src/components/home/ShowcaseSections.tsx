@@ -961,6 +961,7 @@ const ShowcaseSections = ({
                       <button
                         type="button"
                         onClick={showPrevFeatured}
+                        aria-label="Previous featured experience"
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#121426] text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white disabled:opacity-30"
                         disabled={featuredData.length <= 1}
                       >
@@ -970,6 +971,11 @@ const ShowcaseSections = ({
                       <button
                         type="button"
                         onClick={() => setIsFeaturedPlaying((v) => !v)}
+                        aria-label={
+                          isFeaturedPlaying
+                            ? "Pause slideshow"
+                            : "Play slideshow"
+                        }
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#121426] text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white disabled:opacity-30"
                         disabled={featuredData.length <= 1}
                       >
@@ -983,6 +989,7 @@ const ShowcaseSections = ({
                       <button
                         type="button"
                         onClick={showNextFeatured}
+                        aria-label="Next featured experience"
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#121426] text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white disabled:opacity-30"
                         disabled={featuredData.length <= 1}
                       >

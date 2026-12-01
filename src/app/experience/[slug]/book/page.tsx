@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use, Suspense } from "react";
+import { useEffect, useRef, useState, use, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "~/components/Navbar";
 import Link from "next/link";
@@ -34,6 +34,7 @@ import { LuLoader2, LuTicket, LuWallet } from "react-icons/lu";
 import { cancellationCopy } from "~/lib/cancellation";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { bookingFeeCents } from "~/lib/price";
+import { ecommerceFor, track } from "~/lib/analytics";
 import {
   getPassForEvent,
   reservePassSession,
@@ -323,6 +324,35 @@ function BookingContent({ eventId }: { eventId: string }) {
   const hasInsufficientBalance =
     !event?.is_free && totalPriceCents > 0 && walletBalance < totalPriceCents;
   const shortfall = totalPriceCents - walletBalance;
+
+  // GA4 funnel (lib/analytics): the same item on each step, value all-in.
+  const checkoutEcommerce = () =>
+    event
+      ? ecommerceFor(event, {
+          unitCents: Math.round(pricePerPerson * 100),
+          quantity: guests,
+          totalCents: totalPriceCents,
+          variant: selectedTier?.name,
+        })
+      : null;
+  const beganCheckoutRef = useRef(false);
+  useEffect(() => {
+    if (beganCheckoutRef.current || !event || !feeReady) return;
+    const ecommerce = checkoutEcommerce();
+    if (!ecommerce) return;
+    beganCheckoutRef.current = true;
+    track("begin_checkout", ecommerce);
+  });
+  /** GA4 purchase: only once the server has created and confirmed the booking. */
+  const trackPurchase = (bookingId: string) => {
+    const ecommerce = checkoutEcommerce();
+    if (!ecommerce) return;
+    track("purchase", {
+      ...ecommerce,
+      transaction_id: bookingId,
+      ...(appliedCoupon ? { coupon: appliedCoupon } : {}),
+    });
+  };
   // Which gate this private event uses. RSVP events have no passkey at all.
   const isRsvpGated =
     Boolean(event?.is_private) && event?.private_access_mode === "rsvp";
@@ -560,6 +590,20 @@ function BookingContent({ eventId }: { eventId: string }) {
       paymentSource: "wallet",
     };
 
+    const paymentEcommerce = checkoutEcommerce();
+    if (paymentEcommerce) {
+      track("add_payment_info", {
+        ...paymentEcommerce,
+        payment_type: usingPass
+          ? "pass"
+          : totalPriceCents <= 0
+            ? "free"
+            : walletBalance < totalPriceCents
+              ? "razorpay"
+              : "wallet",
+      });
+    }
+
     // Check wallet balance for paid events
     if (!event.is_free && totalPriceCents > 0) {
       if (walletBalance < totalPriceCents) {
@@ -701,6 +745,7 @@ function BookingContent({ eventId }: { eventId: string }) {
               idToken,
               tierId,
             );
+            trackPurchase(passRes.data.id);
             toast.success("Booked with your pass");
             router.push(
               `/experience/${eventId}/confirmation?booking=${passRes.data.id}`,
@@ -723,6 +768,7 @@ function BookingContent({ eventId }: { eventId: string }) {
           });
 
           await confirmBooking.mutateAsync(bookingRes.data.id);
+          trackPurchase(bookingRes.data.id);
 
           toast.success(
             event.is_free || totalCents === 0

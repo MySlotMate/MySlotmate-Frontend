@@ -21,6 +21,8 @@ import {
   useBookingFee,
 } from "~/hooks/useApi";
 import { allInCents, bookingFeeCents, type BookingFee } from "~/lib/price";
+import { ecommerceFor, track } from "~/lib/analytics";
+
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { useIdToken } from "~/hooks/useIdToken";
 import BoostButton from "~/components/host-dashboard/boost/BoostButton";
@@ -49,6 +51,12 @@ import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { getMoodDisplayLabel } from "~/lib/moods";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
 import { useHydrated } from "~/hooks/useHydrated";
+
+/** Cheapest ticket (any tier) or the single price — the "from" price. */
+const lowestTicketCents = (e: EventDTO) =>
+  e.price_tiers?.length
+    ? Math.min(...e.price_tiers.map((t) => t.price_cents))
+    : (e.price_cents ?? 0);
 
 export const runtime = "edge";
 
@@ -188,11 +196,13 @@ function BookingPill({
   label,
   status,
   href,
+  onClick,
 }: {
   label: string;
   /** Set when booking isn't possible ("Fully booked", "Event has passed"). */
   status: string | null;
   href: string;
+  onClick?: () => void;
 }) {
   const pill =
     "font-outfit flex h-14 w-full items-center justify-center rounded-full text-[17px] font-semibold shadow-[0_20px_60px_-10px_rgb(0_0_0/0.8)] md:h-[58px] md:text-lg";
@@ -210,6 +220,7 @@ function BookingPill({
         ) : (
           <Link
             href={href}
+            onClick={onClick}
             className={`${pill} bg-white text-[#080914] transition hover:bg-white/90 active:scale-[0.99]`}
           >
             {label}
@@ -561,6 +572,22 @@ export default function ExperienceDetailClient({
     mounted && !!userId && !!event?.is_online,
   );
 
+  // GA4 view_item, once per event; "from" price, fee included.
+  const viewedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!event || bookingFee === undefined || viewedRef.current === event.id)
+      return;
+    viewedRef.current = event.id;
+    const cents = lowestTicketCents(event);
+    track(
+      "view_item",
+      ecommerceFor(liveEvent ?? event, {
+        unitCents: cents,
+        totalCents: allInCents(cents, bookingFee),
+      }),
+    );
+  }); // every render; the ref keeps it to once per event
+
   const saveExperience = useSaveExperience();
   const unsaveExperience = useUnsaveExperience();
 
@@ -649,10 +676,7 @@ export default function ExperienceDetailClient({
   ) : null;
 
   // Bar under the page: lowest price + whether anything is still bookable.
-  const tiers = event.price_tiers ?? [];
-  const fromCents = tiers.length
-    ? Math.min(...tiers.map((t) => t.price_cents))
-    : (event.price_cents ?? 0);
+  const fromCents = lowestTicketCents(event);
   const upcoming = (availability ?? []).filter(
     (a) => new Date(a.date) >= new Date(),
   );
@@ -913,6 +937,15 @@ export default function ExperienceDetailClient({
         }
         status={barStatus}
         href={ticketsHref}
+        onClick={() =>
+          track(
+            "add_to_cart",
+            ecommerceFor(liveEvent ?? event, {
+              unitCents: fromCents,
+              totalCents: allInCents(fromCents, bookingFee),
+            }),
+          )
+        }
       />
 
       <AllPhotosModal

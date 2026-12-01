@@ -313,7 +313,7 @@ function BookingContent({ eventId }: { eventId: string }) {
       : 0;
   const ticketsCents = grossPriceCents - discountCents;
   const feeRawCents = feeIsPercentage
-    ? Math.floor((ticketsCents * feePercentage) / 100)
+    ? Math.floor((ticketsCents * feePercentage) / 10000) * 100 // whole rupees, like the server
     : (bookingFee?.amount_cents ?? 0);
   const platformFeeCents =
     isComped || grossPriceCents <= 0 || feeRawCents <= 0 ? 0 : feeRawCents;

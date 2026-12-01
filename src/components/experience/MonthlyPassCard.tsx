@@ -110,7 +110,7 @@ export default function MonthlyPassCard({
     priceCents <= 0
       ? 0
       : bookingFee?.type === "percentage"
-        ? Math.floor((priceCents * (bookingFee.percentage ?? 0)) / 100)
+        ? Math.floor((priceCents * (bookingFee.percentage ?? 0)) / 10000) * 100
         : Math.max(0, bookingFee?.amount_cents ?? 0);
   /** What the guest actually pays for the pass: price + platform fee (GST included). */
   const payCents = priceCents + feeCents;

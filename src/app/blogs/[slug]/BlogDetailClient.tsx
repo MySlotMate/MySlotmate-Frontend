@@ -322,6 +322,7 @@ export default function BlogDetailClient({
             seed={blog.slug}
             iconSize="lg"
             alt=""
+            sizes="(max-width: 768px) 100vw, 800px"
             className="aspect-[16/10] w-full object-cover md:aspect-[16/8]"
           />
         </div>

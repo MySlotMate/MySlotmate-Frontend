@@ -22,6 +22,7 @@ import { toast } from "sonner";
 import { BecomeHostButton, BecomeHostModal } from "~/components/become-host";
 import SlotCard from "~/components/website/SlotCard";
 import { placeOf as shortPlace } from "~/components/website/shared";
+import { tinyImage } from "~/lib/image";
 import { useConnections } from "~/lib/connections";
 import { useListTimeAction } from "~/hooks/useListTimeAction";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
@@ -343,6 +344,7 @@ export function MobileHero({
                   src={coverOf(e)}
                   alt={e.title}
                   loading="lazy"
+                  sizes="(max-width: 640px) 85vw, 400px"
                   className="absolute inset-0 h-full w-full object-cover"
                 />
               </div>
@@ -475,7 +477,7 @@ function Hero({ events }: { events: EventDTO[] }) {
           {e.cover_image_url && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={e.cover_image_url}
+              src={tinyImage(e.cover_image_url)}
               alt=""
               className="absolute inset-0 h-full w-full scale-110 object-cover opacity-70 blur-xl"
             />
@@ -483,6 +485,9 @@ function Hero({ events }: { events: EventDTO[] }) {
           <EventCover
             src={coverOf(e)}
             alt=""
+            sizes="(max-width: 768px) 90vw, 480px"
+            loading="eager"
+            fetchPriority="high"
             className="relative h-full w-full object-contain"
           />
         </Link>

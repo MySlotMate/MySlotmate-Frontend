@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { BecomeHostButton } from "~/components/become-host";
 import CitySky from "./CitySky";
 import { GRADIENT } from "./shared";
+import { fallbackToRaw, responsiveImage } from "~/lib/image";
 
 /** Every photo from the community section: real Myslotmate events. */
 const MOMENTS = [
@@ -143,7 +144,8 @@ export default function Hero() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={src}
+                  {...responsiveImage(src, "(max-width: 640px) 56vw, 300px")}
+                  onError={fallbackToRaw(src)}
                   alt={`People at a Myslotmate ${caption} event`}
                   loading={i < 3 ? "eager" : "lazy"}
                   className="aspect-[4/3] w-full rounded-[4px] object-cover"

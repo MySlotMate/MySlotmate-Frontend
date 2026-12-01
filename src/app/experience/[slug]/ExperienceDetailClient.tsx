@@ -24,6 +24,7 @@ import { allInCents, bookingFeeCents, type BookingFee } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
 import { rememberCampaignCoupon } from "~/lib/campaignCoupon";
 import EventFaq from "~/components/experience/EventFaq";
+import { responsiveImage, tinyImage } from "~/lib/image";
 
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { useIdToken } from "~/hooks/useIdToken";
@@ -113,6 +114,13 @@ function Hero({
   // The first image often finishes loading before hydration, so onLoad never
   // fires for it; measure it once mounted too.
   useEffect(() => measure(imgRef.current), [src]);
+  // Optimised, sized copy of the poster (the page's LCP); the original if the
+  // optimiser fails.
+  const [rawSrc, setRawSrc] = useState<string | null>(null);
+  const poster =
+    src && rawSrc !== src
+      ? responsiveImage(src, "(max-width: 768px) 92vw, 420px")
+      : { src };
   const iconBtn =
     "flex h-9 w-9 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md transition hover:bg-black/60";
 
@@ -126,18 +134,21 @@ function Hero({
               and the foreground is uncropped. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            src={rawSrc === src ? src : tinyImage(src)}
             alt=""
             aria-hidden="true"
             className={`absolute inset-0 h-full w-full scale-110 object-cover blur-xl ${wide ? "max-md:hidden" : ""}`}
           />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            {...poster}
             alt={title}
             fetchPriority="high"
             ref={imgRef}
             onLoad={(e) => measure(e.currentTarget)}
+            onError={() => {
+              if (poster.src !== src) setRawSrc(src);
+            }}
             className={`relative block w-full object-contain ${wide ? "h-auto md:h-full" : "h-full"}`}
           />
         </>
@@ -514,7 +525,8 @@ function AllPhotosModal({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={i}
-              src={img}
+              {...responsiveImage(img, "(max-width: 768px) 100vw, 50vw")}
+              loading="lazy"
               alt={`Photo ${i + 1}`}
               className="h-64 w-full rounded-xl object-cover"
             />
@@ -760,7 +772,7 @@ export default function ExperienceDetailClient({
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={images[0]}
+              src={tinyImage(images[0])}
               alt=""
               className="h-full w-full scale-125 object-cover opacity-40 blur-[100px] saturate-150"
             />

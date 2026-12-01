@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FiCheck, FiChevronLeft } from "react-icons/fi";
+import { fallbackToRaw, responsiveImage, tinyImage } from "~/lib/image";
 
 /** Two-step checkout header: Tickets → Payment. */
 export function BookingSteps({
@@ -104,15 +105,19 @@ export default function BookingShell({
                   {/* Flyers vary in ratio: blurred fill behind, uncropped on top. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={poster}
+                    src={tinyImage(poster)}
                     alt=""
                     aria-hidden="true"
                     className="absolute inset-0 h-full w-full scale-110 object-cover blur-xl"
                   />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={poster}
+                    {...responsiveImage(
+                      poster,
+                      "(max-width: 1023px) 80px, 360px",
+                    )}
                     alt={title}
+                    onError={fallbackToRaw(poster)}
                     className="relative h-full w-full object-contain"
                   />
                 </>

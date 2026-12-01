@@ -79,16 +79,16 @@ export default function TopUpModal({
   const createOrder = useCreateTopupOrder();
   const verifyPayment = useVerifyTopupPayment();
 
-  // Load Razorpay script
+  // Load Razorpay's script only once the modal opens: it is mounted (closed)
+  // from the navbar on every signed-in page (CRO report S1).
   useEffect(() => {
-    if (!document.getElementById("razorpay-script")) {
-      const script = document.createElement("script");
-      script.id = "razorpay-script";
-      script.src = "https://checkout.razorpay.com/v1/checkout.js";
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }, []);
+    if (!isOpen || document.getElementById("razorpay-script")) return;
+    const script = document.createElement("script");
+    script.id = "razorpay-script";
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    document.body.appendChild(script);
+  }, [isOpen]);
 
   const formatCurrency = (paise: number) => {
     return `₹${(paise / 100).toLocaleString("en-IN")}`;

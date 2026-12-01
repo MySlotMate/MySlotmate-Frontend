@@ -25,7 +25,7 @@ import {
 import { downloadTicketPdf } from "~/lib/ticket";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { formatIST } from "~/lib/datetime";
-import { categoryOf } from "~/lib/categories";
+import { categoryOf, kindOf } from "~/lib/categories";
 import { computeBadges, type BadgeState, type Moment } from "~/lib/badges";
 import * as components from "~/components";
 import EventPhotos from "~/components/profile/EventPhotos";
@@ -796,6 +796,11 @@ export default function ActivitiesPage() {
   // A monthly-pass seat follows the same window as a paid ticket: inside it
   // the session goes back on the pass, outside it the session stays used.
   const cancelIsPass = Boolean(cancelTarget?.booking.pass_id);
+  // One-on-one listings are "sessions" to the guest; the rest "experiences".
+  const cancelNoun =
+    cancelTarget && kindOf(cancelTarget.event) === "session"
+      ? "session"
+      : "experience";
   const cancelInWindow =
     !cancelTarget ||
     refundDueOnCancel(
@@ -827,9 +832,9 @@ export default function ActivitiesPage() {
             ? cancelAmountCents > 0
               ? `Booking cancelled. The session is back on your pass and ${cancelRupees} is ${refundWhere}.`
               : "Booking cancelled. The session is back on your pass."
-            : "Booking cancelled. Under this experience's cancellation policy, the pass session stays used."
+            : `Booking cancelled. Under this ${cancelNoun}'s cancellation policy, the pass session stays used.`
           : !cancelRefunds
-            ? "Booking cancelled. No refund under this experience's cancellation policy."
+            ? `Booking cancelled. No refund under this ${cancelNoun}'s cancellation policy.`
             : cancelAmountCents <= 0
               ? "Booking cancelled."
               : `Booking cancelled. ${cancelRupees} ${refundWhere}.`,

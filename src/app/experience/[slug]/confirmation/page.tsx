@@ -23,6 +23,7 @@ import {
   FiUsers,
 } from "react-icons/fi";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
+import { kindOf } from "~/lib/categories";
 import { downloadTicketPdf, sendTicketPdfNotification } from "~/lib/ticket";
 import FeeReceiptButton from "~/components/billing/FeeReceiptButton";
 
@@ -243,7 +244,10 @@ function ConfirmationContent({ eventId }: { eventId: string }) {
               )}
               <div className="min-w-0">
                 <span className="inline-block rounded-md bg-[#9B30FF]/20 px-2 py-1 text-[10px] font-bold tracking-wider text-[#D8B4FE] uppercase">
-                  {bookedTierName ?? "Experience Pass"}
+                  {bookedTierName ??
+                    (kindOf(event) === "session"
+                      ? "Session Pass"
+                      : "Experience Pass")}
                 </span>
                 <h2 className="font-outfit mt-2 text-lg leading-6 font-semibold text-white">
                   {event.title}

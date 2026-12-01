@@ -21,6 +21,7 @@ import {
 import { toast } from "sonner";
 import { BecomeHostButton, BecomeHostModal } from "~/components/become-host";
 import SlotCard from "~/components/website/SlotCard";
+import { placeOf as shortPlace } from "~/components/website/shared";
 import { useConnections } from "~/lib/connections";
 import { useListTimeAction } from "~/hooks/useListTimeAction";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
@@ -71,7 +72,7 @@ export const coverOf = (e: EventDTO) => e.cover_image_url ?? null;
 const dayKey = (d: Date | number) => formatIST(new Date(d), "yyyy-MM-dd");
 
 const placeOf = (e: EventDTO) =>
-  e.is_online ? "Online" : (e.location ?? "Location shared after booking");
+  shortPlace(e) || "Location shared after booking";
 
 /** Heart-button state for an event card: saved flag + login-aware toggle. */
 export function useSaveToggle(eventId: string) {
@@ -637,7 +638,7 @@ function SessionCard({
         </span>
         <span className="mt-auto flex items-center justify-between gap-2 pt-2 text-xs text-white/50">
           <span className="truncate">
-            {length} · {e.is_online ? "Online" : "In person"}
+            {length} · {shortPlace(e) || "In person"}
           </span>
           <span className="font-outfit shrink-0 text-sm font-bold text-[#D8B4FE]">
             {price}

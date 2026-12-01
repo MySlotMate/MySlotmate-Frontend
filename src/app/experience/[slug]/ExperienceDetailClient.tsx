@@ -23,6 +23,7 @@ import {
 import { allInCents, bookingFeeCents, type BookingFee } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
 import { rememberCampaignCoupon } from "~/lib/campaignCoupon";
+import EventFaq from "~/components/experience/EventFaq";
 
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { useIdToken } from "~/hooks/useIdToken";
@@ -958,6 +959,12 @@ export default function ExperienceDetailClient({
                 reviews={reviews ?? []}
                 rating={rating}
                 totalReviews={totalReviews}
+              />
+
+              <EventFaq
+                event={event}
+                noun={noun === "session" ? "session" : "experience"}
+                feeIncluded={bookingFeeCents(fromCents, bookingFee) > 0}
               />
             </div>
           </div>

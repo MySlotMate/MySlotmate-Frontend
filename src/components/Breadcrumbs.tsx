@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Fragment, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { goBack } from "~/lib/goBack";
 
 /**
  * A back button plus "Home › Explore › Event" for inner pages, built from the
@@ -131,11 +132,8 @@ export function BreadcrumbTrail({
     [...crumbs.slice(0, -1)].reverse().find((c) => c.href)?.href ?? "/";
   const parentLabel = crumbs[crumbs.length - 2]!.label;
 
-  const back = () => {
-    // Came from another page on the site: go back there; otherwise go up.
-    if (window.history.length > 1) router.back();
-    else router.push(parentHref);
-  };
+  // Came from another page on the site: go back there; otherwise go up.
+  const back = () => goBack(router, parentHref);
 
   return (
     <nav

@@ -22,6 +22,7 @@ import {
 } from "~/hooks/useApi";
 import { allInCents, bookingFeeCents, type BookingFee } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
+import { rememberCampaignCoupon } from "~/lib/campaignCoupon";
 
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { useIdToken } from "~/hooks/useIdToken";
@@ -571,6 +572,8 @@ export default function ExperienceDetailClient({
     eventId,
     mounted && !!userId && !!event?.is_online,
   );
+
+  useEffect(rememberCampaignCoupon, []);
 
   // GA4 view_item, once per event; "from" price, fee included.
   const viewedRef = useRef<string | null>(null);

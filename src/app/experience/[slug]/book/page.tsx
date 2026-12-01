@@ -35,6 +35,7 @@ import { cancellationCopy } from "~/lib/cancellation";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { bookingFeeCents } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
+import { campaignCoupon, rememberCampaignCoupon } from "~/lib/campaignCoupon";
 import {
   getPassForEvent,
   reservePassSession,
@@ -163,6 +164,10 @@ function BookingContent({ eventId }: { eventId: string }) {
   );
   const [couponChecking, setCouponChecking] = useState(false);
   const [couponError, setCouponError] = useState<string | null>(null);
+  // The code box stays behind a link: an empty box tells guests others pay less.
+  const [showCouponInput, setShowCouponInput] = useState(false);
+  // Saved attendee details that are already complete show as one line.
+  const [editAttendee, setEditAttendee] = useState(false);
 
   const date = decodeURIComponent(searchParams.get("date") ?? "");
   const guests = parseInt(searchParams.get("guests") ?? "1");
@@ -443,8 +448,10 @@ function BookingContent({ eventId }: { eventId: string }) {
     }
   };
 
-  const handleApplyCoupon = async () => {
-    if (!couponInput.trim() || !event) return;
+  // `silent`: a campaign code from the link that doesn't fit this event is
+  // just dropped — the guest never typed it, so no error.
+  const handleApplyCoupon = async (code = couponInput, silent = false) => {
+    if (!code.trim() || !event) return;
     if (!userId) {
       toast.error("Please login to apply a coupon");
       return;
@@ -452,24 +459,39 @@ function BookingContent({ eventId }: { eventId: string }) {
     setCouponChecking(true);
     setCouponError(null);
     try {
-      const res = await validateCoupon(eventId, userId, couponInput.trim());
+      const res = await validateCoupon(eventId, userId, code.trim());
       if (res.data.valid && res.data.comps_booking) {
         setAppliedCoupon(res.data.code);
         setCouponComps(true);
       } else if (res.data.valid && res.data.discount_percent) {
         setAppliedCoupon(res.data.code);
         setCouponDiscountPct(res.data.discount_percent);
-      } else {
+      } else if (!silent) {
         setCouponError("This coupon can't be applied");
       }
     } catch (err) {
-      setCouponError(
-        err instanceof Error ? err.message : "This coupon can't be applied",
-      );
+      if (!silent)
+        setCouponError(
+          err instanceof Error ? err.message : "This coupon can't be applied",
+        );
     } finally {
       setCouponChecking(false);
     }
   };
+
+  // Campaign link (?coupon=, here or on the event page): apply it once.
+  const autoCouponTriedRef = useRef(false);
+  useEffect(() => {
+    rememberCampaignCoupon();
+    if (autoCouponTriedRef.current || !userId || !event || appliedCoupon)
+      return;
+    const code = campaignCoupon();
+    if (!code) return;
+    autoCouponTriedRef.current = true;
+    setCouponInput(code);
+    void handleApplyCoupon(code, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when ready
+  }, [userId, event, appliedCoupon]);
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
@@ -1097,13 +1119,39 @@ function BookingContent({ eventId }: { eventId: string }) {
             attendeeFields.length > 0 &&
             !attendeeCollectedAtRequest && (
               <div className="mt-5">
-                <AttendeeDetailsForm
-                  dark
-                  fields={attendeeFields}
-                  values={attendeeValues}
-                  onChange={setAttendeeValue}
-                  showErrors={showAttendeeErrors}
-                />
+                {!editAttendee &&
+                attendeePrefilled &&
+                attendeeFormValid(attendeeFields, attendeeValues) ? (
+                  // Returning guest with complete saved details: nothing to
+                  // type, one line to check (CRO report C3).
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-white/[0.07] px-4 py-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium text-white/80">
+                        Attendee details
+                      </p>
+                      <p className="truncate text-sm text-white/55">
+                        {[attendeeValues.name, attendeeValues.contact_number]
+                          .filter(Boolean)
+                          .join(" · ") || "Saved from your last booking"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditAttendee(true)}
+                      className="shrink-0 text-sm font-medium text-[#D8B4FE] hover:text-white"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                ) : (
+                  <AttendeeDetailsForm
+                    dark
+                    fields={attendeeFields}
+                    values={attendeeValues}
+                    onChange={setAttendeeValue}
+                    showErrors={showAttendeeErrors}
+                  />
+                )}
               </div>
             )}
 
@@ -1275,7 +1323,7 @@ function BookingContent({ eventId }: { eventId: string }) {
                     {couponComps
                       ? " — this booking is free"
                       : couponDiscountPct
-                        ? ` — ${couponDiscountPct}% off`
+                        ? ` — ${couponDiscountPct}% off, you save ${formatRupees(discountCents)}`
                         : " — access unlocked, you’ll still pay"}
                   </span>
                   {/* A code that unlocked the event is sent as the passkey
@@ -1292,13 +1340,21 @@ function BookingContent({ eventId }: { eventId: string }) {
                     </button>
                   )}
                 </div>
+              ) : !showCouponInput && !couponError ? (
+                <button
+                  type="button"
+                  onClick={() => setShowCouponInput(true)}
+                  className="text-sm font-medium text-white/60 underline-offset-4 hover:text-white hover:underline"
+                >
+                  Have a coupon code?
+                </button>
               ) : (
                 <div>
                   <label
                     htmlFor="coupon"
                     className="mb-2 block text-sm font-medium text-white/80"
                   >
-                    Have a coupon?
+                    Coupon code
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -1310,6 +1366,7 @@ function BookingContent({ eventId }: { eventId: string }) {
                         setCouponError(null);
                       }}
                       placeholder="Coupon code"
+                      autoFocus
                       className={`${INPUT} uppercase`}
                     />
                     <button
@@ -1384,7 +1441,25 @@ function BookingContent({ eventId }: { eventId: string }) {
           once confirmed.
         </p>
 
-        <StickyAction>{payButton}</StickyAction>
+        <StickyAction>
+          {payButton}
+          {/* Reassurance at the moment of paying (CRO report C5). */}
+          {totalPriceCents > 0 && (
+            <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-white/50">
+              <FiLock size={12} aria-hidden />
+              {hasInsufficientBalance
+                ? "Secure payment via Razorpay · UPI, cards, netbanking"
+                : "Paid securely from your Myslotmate wallet"}
+              <span aria-hidden>·</span>
+              <a
+                href="mailto:support@myslotmate.com"
+                className="underline underline-offset-2 hover:text-white"
+              >
+                Need help?
+              </a>
+            </p>
+          )}
+        </StickyAction>
       </BookingShell>
 
       <JoinRequestModal

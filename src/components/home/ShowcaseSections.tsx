@@ -32,6 +32,7 @@ import {
   useSaveExperience,
   useUnsaveExperience,
   usePlatformSetting,
+  useBookingFee,
 } from "~/hooks/useApi";
 import {
   POPULAR_CITIES,
@@ -307,6 +308,7 @@ const ShowcaseSections = ({
       ? { success: true, data: initialMarketingConfig }
       : undefined,
   );
+  const bookingFee = useBookingFee();
   const saveExperience = useSaveExperience();
   const unsaveExperience = useUnsaveExperience();
   const curatedSessionsViewportRef = useRef<HTMLDivElement>(null);
@@ -377,7 +379,7 @@ const ShowcaseSections = ({
           ? "EEE, d MMM"
           : "d MMM yyyy",
       ),
-      price: eventPriceLabel(event),
+      price: eventPriceLabel(event, bookingFee),
       rating:
         event.avg_rating !== null &&
         event.avg_rating !== undefined &&
@@ -392,7 +394,7 @@ const ShowcaseSections = ({
     }));
 
     return mapped.length > 0 ? mapped : FEATURED_FALLBACK_DATA;
-  }, [events, marketingConfig]);
+  }, [events, marketingConfig, bookingFee]);
 
   const curatedSessions = useMemo<CuratedSessionItem[]>(() => {
     const fallback: CuratedSessionItem[] = FEATURED_FALLBACK_DATA.map(
@@ -443,7 +445,7 @@ const ShowcaseSections = ({
         event.avg_rating !== 0
           ? event.avg_rating.toFixed(1)
           : "NEW",
-      price: eventPriceLabel(event),
+      price: eventPriceLabel(event, bookingFee),
       time: event.time,
       location: event.location,
       isOnline: event.is_online,
@@ -456,7 +458,7 @@ const ShowcaseSections = ({
     }));
 
     return mapped.length > 0 ? mapped : fallback;
-  }, [events, marketingConfig]);
+  }, [events, marketingConfig, bookingFee]);
 
   const storyData = useMemo<StoryItem[]>(() => {
     if (!hosts) {

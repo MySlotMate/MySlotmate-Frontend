@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import ExperienceDetailClient from "~/app/experience/[slug]/ExperienceDetailClient";
-import { getLandingPage, getPublicEvent } from "~/lib/server-api";
+import {
+  getBookingFee,
+  getLandingPage,
+  getPublicEvent,
+} from "~/lib/server-api";
 
 /**
  * Marketing landing pages at the site root (/{slug}), edited in the admin
@@ -39,13 +43,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function LandingPageRoute({ params }: Props) {
   const page = await getLandingPage((await params).slug);
-  const initialEvent = await getPublicEvent(page.event_slug);
+  const [initialEvent, bookingFee] = await Promise.all([
+    getPublicEvent(page.event_slug),
+    getBookingFee(),
+  ]);
   return (
     // The event page reads the event by this slug and builds its booking
     // links from it, so hand it the event's slug, not the landing page's.
     <ExperienceDetailClient
       params={Promise.resolve({ slug: page.event_slug })}
       initialEvent={initialEvent}
+      initialBookingFee={bookingFee}
       contentOverride={{
         title: page.title,
         hook_line: page.hook_line,

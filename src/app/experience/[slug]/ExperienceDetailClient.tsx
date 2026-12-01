@@ -18,7 +18,9 @@ import {
   useUnsaveExperience,
   useEventAvailability,
   useEventJoinLink,
+  useBookingFee,
 } from "~/hooks/useApi";
+import { allInCents, bookingFeeCents, type BookingFee } from "~/lib/price";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { useIdToken } from "~/hooks/useIdToken";
 import BoostButton from "~/components/host-dashboard/boost/BoostButton";
@@ -502,10 +504,12 @@ export type ExperienceContentOverride = Pick<
 export default function ExperienceDetailClient({
   params,
   initialEvent,
+  initialBookingFee,
   contentOverride,
 }: {
   params: Promise<{ slug: string }>;
   initialEvent: EventDTO | null;
+  initialBookingFee?: BookingFee | null;
   contentOverride?: ExperienceContentOverride;
 }) {
   const resolvedParams = use(params);
@@ -526,6 +530,8 @@ export default function ExperienceDetailClient({
     initialEvent ? { success: true, data: initialEvent } : undefined,
   );
   const liveEvent = fetchedEvent ?? initialEvent ?? undefined;
+  // Seeds the fee for the tickets step too, so prices match from the start.
+  const bookingFee = useBookingFee(initialBookingFee);
   const event =
     liveEvent && contentOverride
       ? { ...liveEvent, ...contentOverride }
@@ -903,7 +909,7 @@ export default function ExperienceDetailClient({
         label={
           event.is_free
             ? `${bookWord} · Free`
-            : `${bookWord} from ${rupees(fromCents)}`
+            : `${bookWord} from ${rupees(allInCents(fromCents, bookingFee))}${bookingFeeCents(fromCents, bookingFee) > 0 ? " all-in" : ""}`
         }
         status={barStatus}
         href={ticketsHref}

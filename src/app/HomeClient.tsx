@@ -8,6 +8,8 @@ import WebsiteHome from "~/components/website/WebsiteHome";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
 import type { HomepageMarketingConfig } from "~/components/home/ShowcaseSections";
 import { useHydrated } from "~/hooks/useHydrated";
+import { useBookingFee } from "~/hooks/useApi";
+import type { BookingFee } from "~/lib/price";
 
 /**
  * Client half of the home page. The server half (`page.tsx`) fetches the
@@ -19,13 +21,17 @@ export default function HomeClient({
   initialEvents,
   initialHosts,
   initialMarketingConfig,
+  initialBookingFee,
   featuredIds,
 }: {
   initialEvents: EventDTO[];
   initialHosts: PublicHostProfileDTO[];
   initialMarketingConfig: HomepageMarketingConfig | null;
+  initialBookingFee: BookingFee | null;
   featuredIds: string[] | null;
 }) {
+  // Seeds the query cache so every card's price includes the fee on first paint.
+  useBookingFee(initialBookingFee);
   const mainRef = useRef<HTMLElement>(null);
   const { userId } = useStoredAuth();
   // Auth lives in localStorage, so the server can't know it. Only the first

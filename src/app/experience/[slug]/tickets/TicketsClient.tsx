@@ -16,8 +16,10 @@ import ExperienceSkeleton from "../loading";
 import {
   useEvent,
   useEventAvailability,
+  useBookingFee,
   usePublicHostProfile,
 } from "~/hooks/useApi";
+import { allInCents, bookingFeeCents } from "~/lib/price";
 import { isUnverifiedHost } from "~/lib/hostTier";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { cancellationCopy } from "~/lib/cancellation";
@@ -97,6 +99,9 @@ export default function TicketsClient({
   );
   const event = fetchedEvent ?? initialEvent ?? undefined;
   const { data: availability } = useEventAvailability(event?.id ?? null);
+  // Prices here include the guest booking fee, so Continue shows the same
+  // total as "To pay" on the payment step (before any coupon).
+  const bookingFee = useBookingFee();
   const { data: host } = usePublicHostProfile(event?.host_id ?? null);
   // The guest's monthly pass, if any — same query (and cache) as the pass card.
   const idToken = useIdToken();
@@ -324,7 +329,9 @@ export default function TicketsClient({
                         {row.name}
                       </p>
                       <p className="mt-1 text-[15px] text-white/65">
-                        {isFree || row.cents === 0 ? "Free" : rupees(row.cents)}
+                        {isFree || row.cents === 0
+                          ? "Free"
+                          : rupees(allInCents(row.cents, bookingFee))}
                         {!rowSoldOut && left !== undefined && left <= 10 && (
                           <span className="ml-2 text-sm text-[#D8B4FE]">
                             {left} left
@@ -417,11 +424,11 @@ export default function TicketsClient({
                   ? "Fully booked"
                   : passCovers && !isFree
                     ? passExtraCents > 0
-                      ? `Continue · pass + ${rupees(passExtraCents)}`
+                      ? `Continue · pass + ${rupees(allInCents(passExtraCents, bookingFee))}`
                       : "Continue · use my pass"
                     : isFree || unitPrice === 0
                       ? `Continue · ${guests} ticket${guests === 1 ? "" : "s"}`
-                      : `Continue · ${rupees(unitPrice * guests)}`}
+                      : `Continue · ${rupees(allInCents(unitPrice * guests, bookingFee))}${bookingFeeCents(unitPrice * guests, bookingFee) > 0 ? " all-in" : ""}`}
             </button>
           </StickyAction>
         </BookingShell>

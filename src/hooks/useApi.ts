@@ -9,6 +9,7 @@ import {
   type UseMutationResult,
 } from "@tanstack/react-query";
 import * as api from "~/lib/api";
+import type { BookingFee } from "~/lib/price";
 
 /* ═══ Query Keys ═══════════════════════════════════════════════ */
 
@@ -186,6 +187,17 @@ export function usePlatformSetting<T = unknown>(
     initialDataUpdatedAt: initialData ? Date.now() : undefined,
     select: (res) => res.data,
   });
+}
+
+/**
+ * The guest booking fee (undefined while loading). Pages that server-render
+ * prices pass the server-fetched value so the first paint already includes it.
+ */
+export function useBookingFee(initial?: BookingFee | null) {
+  return usePlatformSetting<BookingFee>(
+    "booking_fee",
+    initial ? { success: true, data: initial } : undefined,
+  ).data;
 }
 
 export function useListBlogs(pagination?: { limit?: number; offset?: number }) {

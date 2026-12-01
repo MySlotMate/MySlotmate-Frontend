@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { env } from "~/env";
 import type { EventDTO } from "~/lib/api";
+import type { BookingFee } from "~/lib/price";
 
 /**
  * Server-side fetch against the public API for SSR/ISR pages.
@@ -76,6 +77,11 @@ export async function fetchHomeFeaturedIds(): Promise<string[] | null> {
 export const getPublicEvent = cache(
   async (slug: string): Promise<EventDTO | null> =>
     fetchPublic<EventDTO>(`/events/${slug}`),
+);
+
+/** The guest booking fee, so server-rendered prices already include it. */
+export const getBookingFee = cache(async () =>
+  fetchPublic<BookingFee>("/platform-settings/booking_fee"),
 );
 
 /** A marketing landing page (/{slug}); see app/[slug]/page.tsx. */

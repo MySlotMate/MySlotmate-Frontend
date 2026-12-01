@@ -14,7 +14,8 @@
     "preview": "next build && next start",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "check:shared-form": "node scripts/check-shared-form.mjs"
+    "check:shared-form": "node scripts/check-shared-form.mjs",
+    "check:price": "node --experimental-strip-types --no-warnings scripts/check-price.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",

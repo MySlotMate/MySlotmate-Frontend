@@ -33,6 +33,7 @@ import {
 import { LuLoader2, LuTicket, LuWallet } from "react-icons/lu";
 import { cancellationCopy } from "~/lib/cancellation";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
+import { bookingFeeCents } from "~/lib/price";
 import {
   getPassForEvent,
   reservePassSession,
@@ -312,11 +313,9 @@ function BookingContent({ eventId }: { eventId: string }) {
       ? Math.floor((grossPriceCents * couponDiscountPct) / 100)
       : 0;
   const ticketsCents = grossPriceCents - discountCents;
-  const feeRawCents = feeIsPercentage
-    ? Math.floor((ticketsCents * feePercentage) / 10000) * 100 // whole rupees, like the server
-    : (bookingFee?.amount_cents ?? 0);
-  const platformFeeCents =
-    isComped || grossPriceCents <= 0 || feeRawCents <= 0 ? 0 : feeRawCents;
+  const platformFeeCents = isComped
+    ? 0
+    : bookingFeeCents(ticketsCents, bookingFee);
   const totalPriceCents = isComped ? 0 : ticketsCents + platformFeeCents;
   const formatRupees = (cents: number) =>
     `₹${(cents / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -878,7 +877,10 @@ function BookingContent({ eventId }: { eventId: string }) {
       {platformFeeCents > 0 && (
         <div className="flex justify-between text-white/60">
           <span>
-            Platform fee{feeIsPercentage ? ` (${feePercentage}%, incl. GST)` : " (incl. GST)"}
+            Platform fee
+            {feeIsPercentage
+              ? ` (${feePercentage}%, incl. GST)`
+              : " (incl. GST)"}
           </span>
           <span className="text-white">{formatRupees(platformFeeCents)}</span>
         </div>

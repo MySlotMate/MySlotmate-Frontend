@@ -13,6 +13,7 @@ import {
   type OccurrenceAvailability,
 } from "~/lib/api";
 import { formatIST } from "~/lib/datetime";
+import { bookingFeeCents } from "~/lib/price";
 import { useIdToken } from "~/hooks/useIdToken";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import {
@@ -106,12 +107,7 @@ export default function MonthlyPassCard({
     amount_cents?: number;
     percentage?: number;
   }>("booking_fee");
-  const feeCents =
-    priceCents <= 0
-      ? 0
-      : bookingFee?.type === "percentage"
-        ? Math.floor((priceCents * (bookingFee.percentage ?? 0)) / 10000) * 100
-        : Math.max(0, bookingFee?.amount_cents ?? 0);
+  const feeCents = bookingFeeCents(priceCents, bookingFee);
   /** What the guest actually pays for the pass: price + platform fee (GST included). */
   const payCents = priceCents + feeCents;
 

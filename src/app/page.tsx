@@ -2,6 +2,7 @@ import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
 import {
   fetchHomeFeaturedIds,
   fetchPublic,
+  getBookingFee,
   fetchPublicList,
 } from "~/lib/server-api";
 import type { HomepageMarketingConfig } from "~/components/home/ShowcaseSections";
@@ -25,20 +26,23 @@ export const revalidate = 300;
  * All three are fetched in parallel: none depends on another.
  */
 export default async function HomePage() {
-  const [events, hosts, marketingConfig, featuredIds] = await Promise.all([
-    fetchPublicList<EventDTO>("/events/"),
-    fetchPublicList<PublicHostProfileDTO>("/hosts"),
-    fetchPublic<HomepageMarketingConfig>(
-      "/platform-settings/homepage_marketing_config",
-    ),
-    fetchHomeFeaturedIds(),
-  ]);
+  const [events, hosts, marketingConfig, featuredIds, bookingFee] =
+    await Promise.all([
+      fetchPublicList<EventDTO>("/events/"),
+      fetchPublicList<PublicHostProfileDTO>("/hosts"),
+      fetchPublic<HomepageMarketingConfig>(
+        "/platform-settings/homepage_marketing_config",
+      ),
+      fetchHomeFeaturedIds(),
+      getBookingFee(),
+    ]);
 
   return (
     <HomeClient
       initialEvents={events}
       initialHosts={hosts}
       initialMarketingConfig={marketingConfig}
+      initialBookingFee={bookingFee}
       featuredIds={featuredIds}
     />
   );

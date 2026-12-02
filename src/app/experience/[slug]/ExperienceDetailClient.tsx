@@ -31,10 +31,8 @@ import { useIdToken } from "~/hooks/useIdToken";
 import BoostButton from "~/components/host-dashboard/boost/BoostButton";
 import { BOOST_ENABLED } from "~/lib/boost";
 import {
-  FiArrowLeft,
   FiCalendar,
   FiClock,
-  FiGrid,
   FiHeart,
   FiMapPin,
   FiNavigation,
@@ -84,25 +82,21 @@ const withoutLeadingAboutHeading = (html: string) =>
 const rupees = (cents: number) => `₹${(cents / 100).toFixed(0)}`;
 
 /* ------------------------------------------------------------------ */
-/*  Hero gallery                                                       */
+/*  Hero poster                                                        */
 /* ------------------------------------------------------------------ */
 function Hero({
-  images,
+  src,
   title,
   saved,
   onSave,
   onShare,
-  onShowAll,
 }: {
-  images: string[];
+  src: string | undefined;
   title: string;
   saved: boolean;
   onSave: () => void;
   onShare: () => void;
-  onShowAll: () => void;
 }) {
-  const [index, setIndex] = useState(0);
-  const src = images[index];
   // Wide flyers: on phones show them at their own shape instead of inside a
   // tall 4:5 frame with blurred bands (desktop keeps the frame).
   const [wide, setWide] = useState(false);
@@ -176,40 +170,60 @@ function Hero({
       >
         <FiShare className="h-4 w-4" />
       </button>
-
-      {images.length > 1 && (
-        <>
-          <button
-            type="button"
-            onClick={() =>
-              setIndex((i) => (i === 0 ? images.length - 1 : i - 1))
-            }
-            aria-label="Previous image"
-            className={`absolute top-1/2 left-4 -translate-y-1/2 opacity-0 transition group-hover:opacity-100 max-md:hidden ${iconBtn}`}
-          >
-            <FiArrowLeft className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setIndex((i) => (i === images.length - 1 ? 0 : i + 1))
-            }
-            aria-label="Next image"
-            className={`absolute top-1/2 right-4 -translate-y-1/2 opacity-0 transition group-hover:opacity-100 max-md:hidden ${iconBtn}`}
-          >
-            <FiArrowLeft className="h-4 w-4 rotate-180" />
-          </button>
-          <button
-            type="button"
-            onClick={onShowAll}
-            className="absolute bottom-4 left-4 flex h-9 items-center gap-2 rounded-full bg-black/40 px-3.5 text-xs font-semibold text-white backdrop-blur-md transition hover:bg-black/60"
-          >
-            <FiGrid className="h-3.5 w-3.5" />
-            {index + 1} / {images.length}
-          </button>
-        </>
-      )}
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  Photos section (gallery below the fold)                            */
+/* ------------------------------------------------------------------ */
+// One row on the page; the rest open in the all-photos modal.
+const PHOTOS_PREVIEW = 3;
+
+function PhotosSection({
+  images,
+  onShowAll,
+}: {
+  images: string[];
+  onShowAll: () => void;
+}) {
+  if (images.length === 0) return null;
+  const hidden = images.length - PHOTOS_PREVIEW;
+  return (
+    <section>
+      <h2 className={SECTION_H}>Photos</h2>
+      <div className="grid grid-cols-3 gap-2.5">
+        {images.slice(0, PHOTOS_PREVIEW).map((img, i) => {
+          const more = hidden > 0 && i === PHOTOS_PREVIEW - 1;
+          return (
+            <button
+              key={img}
+              type="button"
+              onClick={onShowAll}
+              aria-label={
+                more
+                  ? `View all ${images.length} photos`
+                  : `View photo ${i + 1}`
+              }
+              className="relative overflow-hidden rounded-xl ring-1 ring-white/10"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                {...responsiveImage(img, "(max-width: 640px) 33vw, 220px")}
+                loading="lazy"
+                alt={`Photo ${i + 1}`}
+                className="aspect-[4/5] w-full object-cover transition hover:scale-105"
+              />
+              {more && (
+                <span className="absolute inset-0 flex items-center justify-center bg-black/55 text-lg font-semibold text-white">
+                  +{hidden}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -679,7 +693,8 @@ export default function ExperienceDetailClient({
   }
 
   // The poster leads, as on the booking and ticket pages; "More photos"
-  // follow. Duplicates are dropped in case the poster is also in the gallery.
+  // get their own section below. Duplicates are dropped in case the poster is
+  // also in the gallery.
   const images = [
     ...new Set(
       [event.cover_image_url, ...(event.gallery_urls ?? [])].filter(
@@ -687,6 +702,7 @@ export default function ExperienceDetailClient({
       ),
     ),
   ];
+  const gallery = images.slice(1);
   // One-on-one listings are "sessions" on this page; group ones are "events".
   const noun = kindOf(event) === "session" ? "session" : "event";
   const place = event.is_online
@@ -806,12 +822,11 @@ export default function ExperienceDetailClient({
                 </div>
               )}
               <Hero
-                images={images}
+                src={images[0]}
                 title={event.title}
                 saved={isSaved}
                 onSave={handleSave}
                 onShare={handleShare}
-                onShowAll={() => setShowAllPhotos(true)}
               />
               <div className="hidden lg:block">{hostedBy}</div>
             </div>
@@ -1019,6 +1034,11 @@ export default function ExperienceDetailClient({
                 )}
               </section>
 
+              <PhotosSection
+                images={gallery}
+                onShowAll={() => setShowAllPhotos(true)}
+              />
+
               <GuestReviews
                 reviews={reviews ?? []}
                 rating={rating}
@@ -1057,7 +1077,7 @@ export default function ExperienceDetailClient({
       <AllPhotosModal
         isOpen={showAllPhotos}
         onClose={() => setShowAllPhotos(false)}
-        images={images}
+        images={gallery}
       />
     </>
   );

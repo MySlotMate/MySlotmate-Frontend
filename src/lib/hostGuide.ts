@@ -201,7 +201,7 @@ const CURRENT_GUIDE: GuideSection[] = [
     steps: [
       {
         title: "Check your event qualifies",
-        body: "A paid, published event whose next date is at least 10 days away, with a Moderate, Strict or No refunds policy (not Flexible), with at least 20 unsold tickets (50 if every ticket is under ₹500). You need to be a verified host with a payout method added. Boost is in a pilot with invited hosts; ask our team to add you.",
+        body: "A paid, published event whose next date is at least 10 days away, with a Moderate, Strict or No refunds policy (not Flexible), with at least 10 unsold tickets. You need to be a verified host with a payout method added. Boost is in a pilot with invited hosts; ask our team to add you.",
       },
       {
         title: "Request a Boost",
@@ -309,7 +309,7 @@ const PLAN_BOOST_SECTION: GuideSection = {
   steps: [
     {
       title: "Check your event qualifies",
-      body: "You're a Premium host, verified, with a payout method added. The event is paid and published, its next date is at least 10 days away, its refund policy is Moderate, Strict or No refunds (not Flexible), and it has at least 20 unsold tickets (50 if every ticket is under ₹500).",
+      body: "You're a Premium host, verified, with a payout method added. The event is paid and published, its next date is at least 10 days away, its refund policy is Moderate, Strict or No refunds (not Flexible), and it has at least 10 unsold tickets.",
     },
     {
       title: "Plan it",

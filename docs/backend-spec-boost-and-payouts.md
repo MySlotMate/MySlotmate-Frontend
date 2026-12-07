@@ -203,7 +203,7 @@ Rate is per ticket type, on the **net** ticket price (after host discounts/coupo
 
 - Paid event (`is_free = false`), status `live`.
 - Next date ≥ 10 days away.
-- ≥ 20 unsold tickets; ≥ 50 if every ticket type is under ₹500.
+- ≥ 10 unsold tickets, whatever the ticket price.
 - Host verified, payout method on file, not paused/blocked, no recovery balance.
 - One open Boost per event.
 

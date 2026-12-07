@@ -67,8 +67,8 @@ export function previewQuote(event: EventDTO): QuoteLine[] {
 // ─── Eligibility (PRD guardrails) ────────────────────────────────────────────
 
 export const MIN_DAYS_BEFORE_EVENT = 10;
-export const MIN_UNSOLD = 20;
-export const MIN_UNSOLD_UNDER_500 = 50;
+/** Unsold tickets an event needs for a Boost, whatever the ticket price. */
+export const MIN_UNSOLD = 10;
 
 /** First upcoming date of an event, or null when it has none. */
 export function nextEventDate(event: EventDTO): Date | null {

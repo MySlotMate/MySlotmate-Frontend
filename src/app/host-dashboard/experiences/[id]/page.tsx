@@ -3,6 +3,7 @@
 
 import { useEffect, useState, useRef, use, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { goBack } from "~/lib/goBack";
 import { CoHostManager } from "~/components/host-dashboard";
 import AttendeeDetailsConfig from "~/components/host-dashboard/AttendeeDetailsConfig";
 import PrivacyAccessSection, {
@@ -1347,7 +1348,7 @@ export default function EditEventPage({
           {/* Header */}
           <div className="mb-6 flex items-center gap-3">
             <button
-              onClick={() => router.push("/host-dashboard/experiences")}
+              onClick={() => goBack(router, "/host-dashboard/experiences")}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-white transition hover:bg-white/10"
               aria-label="Back to my experiences"
             >

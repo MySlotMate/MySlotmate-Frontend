@@ -1,8 +1,45 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FiCheck, FiChevronLeft } from "react-icons/fi";
 import { fallbackToRaw, responsiveImage, tinyImage } from "~/lib/image";
+import { canGoBackInApp } from "~/lib/goBack";
+
+/**
+ * A link one step up the checkout (to the event, or back to tickets). The
+ * guest got here from that page, so it goes back in history instead of adding
+ * a new entry: pushing the page again makes its own Back return here, and the
+ * two pages loop. Opened fresh, it replaces this page with the one it names.
+ */
+function UpLink({
+  href,
+  className,
+  children,
+  ...rest
+}: {
+  href: string;
+  className: string;
+  children: React.ReactNode;
+  "aria-label"?: string;
+}) {
+  const router = useRouter();
+  return (
+    <Link
+      href={href}
+      replace
+      className={className}
+      onClick={(e) => {
+        if (!canGoBackInApp()) return;
+        e.preventDefault();
+        router.back();
+      }}
+      {...rest}
+    >
+      {children}
+    </Link>
+  );
+}
 
 /** Two-step checkout header: Tickets → Payment. */
 export function BookingSteps({
@@ -33,12 +70,12 @@ export function BookingSteps({
     <ol className="flex items-center gap-3 text-[15px] font-semibold">
       <li>
         {step > 1 && ticketsHref ? (
-          <Link
+          <UpLink
             href={ticketsHref}
             className="flex items-center gap-2.5 transition hover:opacity-80"
           >
             {one}
-          </Link>
+          </UpLink>
         ) : (
           <span className="flex items-center gap-2.5">{one}</span>
         )}
@@ -78,9 +115,9 @@ export default function BookingShell({
   const backCls =
     "flex h-10 w-10 items-center justify-center rounded-full text-white transition hover:bg-white/10";
   const back = backHref ? (
-    <Link href={backHref} aria-label="Back" className={backCls}>
+    <UpLink href={backHref} aria-label="Back" className={backCls}>
       <FiChevronLeft className="h-6 w-6" />
-    </Link>
+    </UpLink>
   ) : (
     <button
       type="button"

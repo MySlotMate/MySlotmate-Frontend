@@ -33,6 +33,7 @@ import {
 import { LuLoader2, LuTicket, LuWallet } from "react-icons/lu";
 import { cancellationCopy } from "~/lib/cancellation";
 import { kindOf } from "~/lib/categories";
+import { goBack } from "~/lib/goBack";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { bookingFeeCents } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
@@ -1042,9 +1043,7 @@ function BookingContent({ eventId }: { eventId: string }) {
       <BookingShell
         poster={event.cover_image_url ?? event.gallery_urls?.[0]}
         title={event.title}
-        onBack={() =>
-          window.history.length > 1 ? router.back() : router.push("/")
-        }
+        onBack={() => goBack(router, ticketsHref)}
         step={2}
         ticketsHref={ticketsHref}
       >

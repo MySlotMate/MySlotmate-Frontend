@@ -80,12 +80,15 @@ export default function TicketsClient({
   slug,
   initialEvent,
   initialDate,
+  initialTierId,
   guestCheckout = false,
 }: {
   slug: string;
   initialEvent: EventDTO | null;
   /** Session picked on the event page, if any. */
   initialDate?: string;
+  /** Package picked on the event page, if any. */
+  initialTierId?: string;
   /** Came from a marketing landing page: signed-out visitors book as a guest. */
   guestCheckout?: boolean;
 }) {
@@ -119,12 +122,16 @@ export default function TicketsClient({
   const [guests, setGuests] = useState(1);
   const priceTiers = event?.price_tiers ?? [];
   const hasTiers = priceTiers.length > 0;
-  const [selectedTierId, setSelectedTierId] = useState(priceTiers[0]?.id ?? "");
+  // The package picked on the event page, else the first one.
+  const startTierId = (tiers: { id: string }[]) =>
+    tiers.find((t) => t.id === initialTierId)?.id ?? tiers[0]?.id ?? "";
+  const [selectedTierId, setSelectedTierId] = useState(startTierId(priceTiers));
 
   useEffect(() => {
     if (!selectedDate && event?.time) setSelectedDate(event.time);
-    if (!selectedTierId && event?.price_tiers?.[0])
-      setSelectedTierId(event.price_tiers[0].id);
+    if (!selectedTierId && event?.price_tiers?.length)
+      setSelectedTierId(startTierId(event.price_tiers));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- startTierId only reads props
   }, [event, selectedDate, selectedTierId]);
 
   // Snap onto a real, open occurrence once availability arrives.

@@ -925,6 +925,7 @@ const ShowcaseSections = ({
                     src={featured.image}
                     alt={featured.title}
                     loading="lazy"
+                    sizes="(max-width: 768px) 90vw, 480px"
                     className="h-full w-full object-cover transition-transform duration-700 group-hover/card:scale-110"
                   />
 
@@ -961,6 +962,7 @@ const ShowcaseSections = ({
                       <button
                         type="button"
                         onClick={showPrevFeatured}
+                        aria-label="Previous featured experience"
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#121426] text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white disabled:opacity-30"
                         disabled={featuredData.length <= 1}
                       >
@@ -970,6 +972,11 @@ const ShowcaseSections = ({
                       <button
                         type="button"
                         onClick={() => setIsFeaturedPlaying((v) => !v)}
+                        aria-label={
+                          isFeaturedPlaying
+                            ? "Pause slideshow"
+                            : "Play slideshow"
+                        }
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#121426] text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white disabled:opacity-30"
                         disabled={featuredData.length <= 1}
                       >
@@ -983,6 +990,7 @@ const ShowcaseSections = ({
                       <button
                         type="button"
                         onClick={showNextFeatured}
+                        aria-label="Next featured experience"
                         className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-[#121426] text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white disabled:opacity-30"
                         disabled={featuredData.length <= 1}
                       >
@@ -1357,6 +1365,7 @@ const ShowcaseSections = ({
               src={story.image}
               alt={story.title}
               loading="lazy"
+              sizes="(max-width: 768px) 90vw, 480px"
               className="aspect-square w-full rounded-[32px] object-cover shadow-[0_18px_42px_rgba(60,123,177,0.1)]"
             />
             <div className="absolute bottom-[-34px] left-1/2 w-[min(310px,calc(100%-40px))] -translate-x-1/2 rounded-[26px] bg-[#121426] px-6 py-5 shadow-[0_26px_44px_rgba(60,123,177,0.18)]">

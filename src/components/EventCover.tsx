@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { FiImage } from "react-icons/fi";
 import { MOOD_THEMES, type CategoryTheme } from "~/lib/categoryTheme";
+import { CARD_SIZES, responsiveImage, tinyImage } from "~/lib/image";
 
 const PALETTE = Object.values(MOOD_THEMES);
 
@@ -26,6 +27,10 @@ function themeFor(seed: string, mood?: string | null): CategoryTheme {
  * `blurFill` keeps the whole photo visible inside a fixed frame (e.g. 4:5):
  * the photo is shrunk to fit and the leftover space is filled with a blurred,
  * enlarged copy of itself instead of bars or cropping.
+ *
+ * Photos go through Next's image optimiser, sized by `sizes` (card-sized by
+ * default). If the optimiser fails, the original URL is tried before the
+ * empty state, so an optimiser outage never blanks the covers.
  */
 export default function EventCover({
   src,
@@ -37,6 +42,8 @@ export default function EventCover({
   loading = "lazy",
   blurFill = false,
   imgClassName = "",
+  sizes = CARD_SIZES,
+  fetchPriority,
   children,
 }: {
   src?: string | null;
@@ -50,16 +57,29 @@ export default function EventCover({
   blurFill?: boolean;
   /** With `blurFill`: extra classes for the sharp, fitted photo. */
   imgClassName?: string;
+  /** How wide the photo shows, as for <img sizes>. */
+  sizes?: string;
+  /** "high" for the page's main photo (its LCP). */
+  fetchPriority?: "high" | "low" | "auto";
   children?: ReactNode;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  // The optimised copy failed for this src: fall back to the original.
+  const [rawSrc, setRawSrc] = useState<string | null>(null);
+  const useRaw = !!src && rawSrc === src;
+  const photo = src ? (useRaw ? { src } : responsiveImage(src, sizes)) : null;
+  const onError = () => {
+    if (!src) return;
+    if (!useRaw && photo?.src !== src) setRawSrc(src);
+    else setFailedSrc(src);
+  };
 
   if (src && failedSrc !== src && blurFill) {
     return (
       <div className={`${className} relative overflow-hidden bg-[#121426]`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          src={useRaw ? src : tinyImage(src)}
           alt=""
           aria-hidden="true"
           loading={loading}
@@ -67,10 +87,11 @@ export default function EventCover({
         />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={src}
+          {...photo}
           alt={alt}
           loading={loading}
-          onError={() => setFailedSrc(src)}
+          fetchPriority={fetchPriority}
+          onError={onError}
           className={`relative h-full w-full object-contain ${imgClassName}`}
         />
       </div>
@@ -81,11 +102,12 @@ export default function EventCover({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src={src}
+        {...photo}
         alt={alt}
         loading={loading}
+        fetchPriority={fetchPriority}
         className={className}
-        onError={() => setFailedSrc(src)}
+        onError={onError}
       />
     );
   }

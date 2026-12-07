@@ -5,6 +5,7 @@ import { ArrowDown, ArrowRight } from "lucide-react";
 import { BecomeHostButton } from "~/components/become-host";
 import CitySky from "./CitySky";
 import { GRADIENT } from "./shared";
+import { fallbackToRaw, responsiveImage } from "~/lib/image";
 
 /** Every photo from the community section: real Myslotmate events. */
 const MOMENTS = [
@@ -95,9 +96,17 @@ export default function Hero() {
             show&nbsp;up.
           </span>
         </h1>
+        {/* What the site is, in plain words, for visitors arriving from an ad
+            (CRO report H1). Same wording as the site's meta description. */}
+        <p
+          className="msm-rise mt-5 max-w-[34ch] text-[17px] leading-snug text-[#A5A8C3] sm:text-lg"
+          style={{ animationDelay: "0.15s" }}
+        >
+          Book workshops, open mics, meetups and treks across Northeast India.
+        </p>
 
         <div
-          className="msm-rise mt-10 flex flex-col items-center gap-5 sm:mt-9 sm:gap-4"
+          className="msm-rise mt-8 flex flex-col items-center gap-5 sm:mt-8 sm:gap-4"
           style={{ animationDelay: "0.3s" }}
         >
           <a
@@ -143,7 +152,8 @@ export default function Hero() {
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={src}
+                  {...responsiveImage(src, "(max-width: 640px) 56vw, 300px")}
+                  onError={fallbackToRaw(src)}
                   alt={`People at a Myslotmate ${caption} event`}
                   loading={i < 3 ? "eager" : "lazy"}
                   className="aspect-[4/3] w-full rounded-[4px] object-cover"

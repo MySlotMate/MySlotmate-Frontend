@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { BadgeCheck, CalendarDays, Clock } from "lucide-react";
+import { BadgeCheck, CalendarDays, Clock, MapPin } from "lucide-react";
 import { eventPriceLabel } from "~/lib/price";
 import { useBookingFee } from "~/hooks/useApi";
 import { formatIST } from "~/lib/datetime";
 import { getMoodDisplayLabel } from "~/lib/moods";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
-import { coverOf, isOneOnOne, whenOf } from "./shared";
+import { coverOf, isOneOnOne, placeOf, whenOf } from "./shared";
 import EventCover from "~/components/EventCover";
 
 /** Grid card for the website's Discover section: 4:5 poster, then details. */
@@ -20,6 +20,7 @@ export default function SlotCard({
   const when = whenOf(event);
   const bookingFee = useBookingFee();
   const price = eventPriceLabel(event, bookingFee);
+  const place = placeOf(event);
   const badge = isOneOnOne(event)
     ? "1:1 session"
     : event.mood
@@ -72,6 +73,12 @@ export default function SlotCard({
         <h3 className="font-outfit line-clamp-2 min-h-[2.5em] text-[14px] leading-tight font-semibold text-white sm:text-[17px]">
           {event.title}
         </h3>
+        {place && (
+          <p className="flex min-w-0 items-center gap-1 text-[11px] text-[#777B98] sm:text-xs">
+            <MapPin className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+            <span className="truncate">{place}</span>
+          </p>
+        )}
         {/* Phones: date and price stacked, so a half-width card never wraps. */}
         <div className="mt-auto flex flex-col gap-1 pt-0.5 text-[11px] text-[#777B98] tabular-nums sm:hidden">
           <span className="flex items-center gap-1 truncate">

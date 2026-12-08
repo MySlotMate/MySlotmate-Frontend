@@ -8,9 +8,11 @@ import type { HomepageMarketingConfig } from "~/components/home/ShowcaseSections
 import { useHydrated } from "~/hooks/useHydrated";
 import { useBookingFee } from "~/hooks/useApi";
 import type { BookingFee } from "~/lib/price";
+import { LANDING_PAGE_ENABLED } from "~/lib/features";
+import ProductHome from "./SignedInHome";
 
-// Signed-in only (needs localStorage auth), so never server-rendered, and
-// logged-out visitors never download it.
+// With the landing page on, the feed is for signed-in users only (needs
+// localStorage auth), so it is never server-rendered there.
 const SignedInHome = dynamic(() => import("./SignedInHome"), { ssr: false });
 
 /**
@@ -19,19 +21,53 @@ const SignedInHome = dynamic(() => import("./SignedInHome"), { ssr: false });
  * that, `ShowcaseSections` renders its hardcoded marketing fallbacks and they
  * end up in the shipped HTML.
  */
-export default function HomeClient({
-  initialEvents,
-  initialHosts,
-  initialMarketingConfig,
-  initialBookingFee,
-  featuredIds,
-}: {
+export default function HomeClient(props: HomeClientProps) {
+  // Landing page off (the default): "/" is the product homepage for everyone,
+  // server-rendered, so a visitor browses without signing in.
+  if (!LANDING_PAGE_ENABLED) {
+    return <OpenHome {...props} />;
+  }
+  return <LandingOrFeed {...props} />;
+}
+
+type HomeClientProps = {
   initialEvents: EventDTO[];
   initialHosts: PublicHostProfileDTO[];
   initialMarketingConfig: HomepageMarketingConfig | null;
   initialBookingFee: BookingFee | null;
   featuredIds: string[] | null;
-}) {
+};
+
+function OpenHome({
+  initialEvents,
+  initialHosts,
+  initialMarketingConfig,
+  initialBookingFee,
+  featuredIds,
+}: HomeClientProps) {
+  useBookingFee(initialBookingFee);
+  // The pre-paint flag (layout.tsx) only matters to the landing page.
+  useEffect(() => {
+    delete document.documentElement.dataset.authed;
+  }, []);
+  return (
+    <ProductHome
+      initialEvents={initialEvents}
+      initialHosts={initialHosts}
+      initialMarketingConfig={initialMarketingConfig}
+      featuredIds={featuredIds}
+    />
+  );
+}
+
+/** The old split: landing page for signed-out visitors, feed for signed-in. */
+function LandingOrFeed({
+  initialEvents,
+  initialHosts,
+  initialMarketingConfig,
+  initialBookingFee,
+  featuredIds,
+}: HomeClientProps) {
   // Seeds the query cache so every card's price includes the fee on first paint.
   useBookingFee(initialBookingFee);
   const { userId } = useStoredAuth();

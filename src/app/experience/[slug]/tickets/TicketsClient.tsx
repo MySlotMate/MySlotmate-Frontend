@@ -240,16 +240,14 @@ export default function TicketsClient({
     goToBook();
   };
 
-  const goToBook = () => {
-    const tierParam =
-      hasTiers && selectedTierId
-        ? `&tier=${encodeURIComponent(selectedTierId)}`
-        : "";
-    // Booking runs on the real event UUID, so carry that rather than the slug.
-    router.push(
-      `/experience/${event.id}/book?date=${encodeURIComponent(selectedDate)}&guests=${guests}${tierParam}`,
-    );
-  };
+  // The booking step, with the session, ticket type and quantity picked here.
+  // Booking runs on the real event UUID, so carry that rather than the slug.
+  const tierParam =
+    hasTiers && selectedTierId
+      ? `&tier=${encodeURIComponent(selectedTierId)}`
+      : "";
+  const bookHref = `/experience/${event.id}/book?date=${encodeURIComponent(selectedDate)}&guests=${guests}${tierParam}`;
+  const goToBook = () => router.push(bookHref);
 
   const ticketRows = hasTiers
     ? priceTiers.map((t) => ({ id: t.id, name: t.name, cents: t.price_cents }))
@@ -457,7 +455,14 @@ export default function TicketsClient({
           }}
         />
       ) : (
-        <GoogleLogin open={showLogin} onClose={() => setShowLogin(false)} />
+        <GoogleLogin
+          open={showLogin}
+          onClose={() => setShowLogin(false)}
+          title="Log in to continue"
+          subtitle="Your tickets are saved. Log in or sign up with email, phone or Google to book."
+          onSuccess={goToBook}
+          returnTo={bookHref}
+        />
       )}
     </>
   );

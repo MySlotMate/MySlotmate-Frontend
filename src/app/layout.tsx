@@ -5,6 +5,7 @@ import { Geist, Inter, Manrope, Outfit } from "next/font/google";
 import Providers from "~/components/Providers";
 import AppSidebar from "~/components/home/AppSidebar";
 import AuthGate from "~/components/AuthGate";
+import { LANDING_PAGE_ENABLED } from "~/lib/features";
 import { env } from "~/env";
 import { Toaster } from "sonner";
 import { AlertTriangle, Check, Info, Loader2, X } from "lucide-react";
@@ -220,15 +221,17 @@ export default function RootLayout({
               "window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());",
           }}
         />
-        {/* Signed-in visitors to "/" get the app feed, which can only render
+        {/* Landing page only: signed-in visitors to "/" get the app feed, which can only render
             after hydration. Flag them before first paint so the public site
             doesn't flash; HomeClient clears the flag once it has mounted. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{if(localStorage.getItem('msm_user_id'))document.documentElement.dataset.authed='1'}catch(e){}",
-          }}
-        />
+        {LANDING_PAGE_ENABLED && (
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "try{if(localStorage.getItem('msm_user_id'))document.documentElement.dataset.authed='1'}catch(e){}",
+            }}
+          />
+        )}
         {/* JSON-LD Schema Markup */}
         <script
           type="application/ld+json"

@@ -9,6 +9,7 @@ import { Breadcrumb, Navbar } from "~/components";
 import { toast } from "sonner";
 import { FiPhone, FiUser, FiMail, FiArrowRight } from "react-icons/fi";
 import { setStoredUserId } from "~/lib/auth-storage";
+import { takeReturnTo } from "~/lib/returnTo";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -21,6 +22,9 @@ export default function SignUpPage() {
   // number is on file and is what the host record uses, so it is shown and
   // locked rather than asked for a second time.
   const [prefilled, setPrefilled] = useState(false);
+
+  // Back to where the login started (e.g. the checkout step), else home.
+  const done = () => router.replace(takeReturnTo() ?? "/");
 
   const signUpMutation = useSignUp();
   const submitting = signUpMutation.isPending;
@@ -74,7 +78,7 @@ export default function SignUpPage() {
   /* If user already completed signup, redirect home */
   useEffect(() => {
     const id = localStorage.getItem("msm_user_id");
-    if (id) router.replace("/");
+    if (id) router.replace(takeReturnTo() ?? "/");
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,15 +90,15 @@ export default function SignUpPage() {
       setError("Name is required.");
       return;
     }
-    if (!phone.trim() || phone.replace(/\D/g, "").length < 10) {
-      setError("Enter a valid phone number.");
+    // Phone is optional (email is enough to sign up and book); when given it
+    // must be a full number, used for booking updates on WhatsApp/SMS.
+    let phn = phone.replace(/\D/g, "");
+    if (phn && phn.length < 10) {
+      setError("Enter a full 10-digit phone number, or leave it empty.");
       return;
     }
-
-    // Normalise phone → +91…
-    let phn = phone.replace(/\D/g, "");
     if (phn.length === 10) phn = `+91${phn}`;
-    else if (!phn.startsWith("+")) phn = `+${phn}`;
+    else if (phn && !phn.startsWith("+")) phn = `+${phn}`;
 
     try {
       const res = await signUpMutation.mutateAsync({
@@ -107,7 +111,7 @@ export default function SignUpPage() {
       // Save user id for future API calls
       setStoredUserId(res.data.id);
       toast.success("Account created successfully!");
-      router.replace("/");
+      done();
     } catch (err: unknown) {
       const apiErr = err as Error & { status?: number };
       if (apiErr.status === 409) {
@@ -125,7 +129,7 @@ export default function SignUpPage() {
             if (userId) {
               setStoredUserId(userId);
               toast.info("Welcome back!");
-              router.replace("/");
+              done();
               return;
             } else {
               console.warn("No ID in response:", response);
@@ -138,7 +142,7 @@ export default function SignUpPage() {
         }
         // Fallback: redirect and let Navbar handle it
         toast.info("Welcome back!");
-        router.replace("/");
+        done();
       } else {
         const msg = apiErr.message || "Something went wrong. Please try again.";
         setError(msg);
@@ -248,7 +252,12 @@ export default function SignUpPage() {
                 {/* Phone */}
                 <div>
                   <label className="mb-1.5 block text-xs font-semibold tracking-wide text-[#A5A8C3] uppercase">
-                    Phone Number
+                    Phone number{" "}
+                    {!prefilled && (
+                      <span className="font-normal tracking-normal normal-case">
+                        (optional)
+                      </span>
+                    )}
                   </label>
                   <div className="relative">
                     <div className="pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 items-center gap-1.5">
@@ -281,7 +290,7 @@ export default function SignUpPage() {
                   <p className="mt-1 text-xs text-[#777B98]">
                     {prefilled
                       ? "This is the number already on your record. Ask support to change it."
-                      : "We'll use this to send you booking updates."}
+                      : "Add it to get booking updates on WhatsApp/SMS. You can skip it."}
                   </p>
                 </div>
 

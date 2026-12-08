@@ -128,19 +128,9 @@ export default function Navbar({ dark = false }: { dark?: boolean } = {}) {
   const validUserId =
     storedUserId && storedUserId !== "existing" ? storedUserId : null;
 
-  // Auto-prompt login: if the visitor is still not logged in 10s after the
-  // page loads, surface the login modal. Guarded by sessionStorage so it fires
-  // once per visit — the navbar remounts on every route change (see the geo
-  // comment above), which would otherwise re-trigger it on every navigation.
-  useEffect(() => {
-    if (!mounted || validUserId) return;
-    if (sessionStorage.getItem("msm_login_prompted")) return;
-    const timer = setTimeout(() => {
-      sessionStorage.setItem("msm_login_prompted", "1");
-      setShowLogin(true);
-    }, 10000);
-    return () => clearTimeout(timer);
-  }, [mounted, validUserId]);
+  // No login prompt while browsing: signed-out visitors see everything public
+  // and are asked to log in only when they book (tickets/book steps) or open a
+  // page that needs an account. (A 10s auto-prompt used to live here.)
 
   const { data: dbProfile } = useMyProfile(validUserId);
 
@@ -213,10 +203,14 @@ export default function Navbar({ dark = false }: { dark?: boolean } = {}) {
   }, [hostData?.status?.id]);
 
   useEffect(() => {
+    // A phone sign-up that never gave a name: ask once per visit, not on every
+    // page (the navbar remounts on each route change).
     if (
       dbProfile &&
-      (dbProfile.name === "Guest User" || dbProfile.name === "")
+      (dbProfile.name === "Guest User" || dbProfile.name === "") &&
+      !sessionStorage.getItem("msm_name_prompted")
     ) {
+      sessionStorage.setItem("msm_name_prompted", "1");
       setShowLogin(true);
     }
   }, [dbProfile]);

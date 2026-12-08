@@ -37,6 +37,9 @@ export const env = createEnv({
     // "true" runs those screens on the in-browser stand-in
     // (src/lib/boostPlanMock.ts) instead of the backend. Off unless set.
     NEXT_PUBLIC_BOOST_PLAN_MOCK: z.enum(["true", "false"]).optional(),
+    // "true" brings back the pre-login landing page (WebsiteHome) on "/" for
+    // signed-out visitors. Off unless set: everyone gets the product homepage.
+    NEXT_PUBLIC_ENABLE_LANDING_PAGE: z.enum(["true", "false"]).optional(),
     // Google Places key for host event location search (src/lib/placeSearch.ts).
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z.string().optional(),
   },
@@ -60,6 +63,8 @@ export const env = createEnv({
       process.env.NEXT_PUBLIC_ENABLE_WEEKLY_PAYOUTS,
     NEXT_PUBLIC_ENABLE_BOOST_PLAN: process.env.NEXT_PUBLIC_ENABLE_BOOST_PLAN,
     NEXT_PUBLIC_BOOST_PLAN_MOCK: process.env.NEXT_PUBLIC_BOOST_PLAN_MOCK,
+    NEXT_PUBLIC_ENABLE_LANDING_PAGE:
+      process.env.NEXT_PUBLIC_ENABLE_LANDING_PAGE,
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:
       process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
     // NEXT_PUBLIC_CLIENTVAR: process.env.NEXT_PUBLIC_CLIENTVAR,

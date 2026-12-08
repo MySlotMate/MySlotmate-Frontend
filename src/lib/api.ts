@@ -241,6 +241,26 @@ export function verifyLoginOTP(
   });
 }
 
+/** POST /auth/otp/email/send — email a one-time login code (no phone needed). */
+export function sendEmailLoginOTP(email: string) {
+  return apiFetch<PhoneLoginSendResponse>("/auth/otp/email/send", {
+    method: "POST",
+    data: { email },
+  });
+}
+
+/** POST /auth/otp/email/verify — signs in, or creates an email-only account. */
+export function verifyEmailLoginOTP(
+  email: string,
+  sessionID: string,
+  otp: string,
+) {
+  return apiFetch<PhoneLoginVerifyResponse>("/auth/otp/email/verify", {
+    method: "POST",
+    data: { email, session_id: sessionID, otp },
+  });
+}
+
 /* ── User Profile ──────────────────────────────────────────────── */
 
 export interface UserProfileUpdatePayload {

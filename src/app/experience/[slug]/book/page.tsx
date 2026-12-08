@@ -53,6 +53,7 @@ import {
   useWithdrawJoinRequest,
 } from "~/hooks/useApi";
 import JoinRequestModal from "~/components/experience/JoinRequestModal";
+import GoogleLogin from "~/components/GoogleLogin";
 import BookingShell, {
   StickyAction,
   WHITE_PILL,
@@ -175,11 +176,23 @@ function BookingContent({ eventId }: { eventId: string }) {
   const guests = parseInt(searchParams.get("guests") ?? "1");
   const tierId = searchParams.get("tier") ?? undefined;
 
-  useEffect(() => {
+  // Checkout is where a signed-out guest is asked to log in. Their picks
+  // (session, ticket type, quantity) live in this page's URL, so they stay
+  // put through the login and the page carries on from here.
+  const [authChecked, setAuthChecked] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const readStoredAuth = () => {
     setUserId(localStorage.getItem("msm_user_id"));
     setUserName(localStorage.getItem("msm_user_name") ?? undefined);
     setUserEmail(localStorage.getItem("msm_user_email") ?? undefined);
     setUserPhone(localStorage.getItem("msm_user_phone") ?? undefined);
+    if (!authUser) setIdToken(localStorage.getItem("msm_auth_token"));
+  };
+  useEffect(() => {
+    readStoredAuth();
+    setAuthChecked(true);
+    if (!localStorage.getItem("msm_user_id")) setShowLogin(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
   }, []);
 
   // Load Razorpay script
@@ -529,7 +542,7 @@ function BookingContent({ eventId }: { eventId: string }) {
 
   const handleConfirmBooking = async () => {
     if (!userId) {
-      toast.error("Please login to complete booking");
+      setShowLogin(true);
       return;
     }
 
@@ -904,16 +917,25 @@ function BookingContent({ eventId }: { eventId: string }) {
       `Pay now · ${formatRupees(totalPriceCents)}`
     );
 
-  const payButton = (
-    <button
-      type="button"
-      onClick={handleConfirmBooking}
-      disabled={payDisabled}
-      className={WHITE_PILL}
-    >
-      {payLabel}
-    </button>
-  );
+  const payButton =
+    authChecked && !userId ? (
+      <button
+        type="button"
+        onClick={() => setShowLogin(true)}
+        className={WHITE_PILL}
+      >
+        Log in to continue
+      </button>
+    ) : (
+      <button
+        type="button"
+        onClick={handleConfirmBooking}
+        disabled={payDisabled}
+        className={WHITE_PILL}
+      >
+        {payLabel}
+      </button>
+    );
 
   const breakdown = (
     <div className="flex flex-col gap-2 px-5 pb-4 text-sm">
@@ -1101,6 +1123,11 @@ function BookingContent({ eventId }: { eventId: string }) {
             Your details
           </h2>
           <div className="flex flex-col gap-3">
+            {authChecked && !userId && (
+              <p className="text-sm text-white/60">
+                Log in to book. Your name and email come from your account.
+              </p>
+            )}
             {detailRow("Name", userProfile?.name ?? userName)}
             {detailRow("Contact", userProfile?.phn_number ?? userPhone)}
             {/* eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing */}
@@ -1486,6 +1513,13 @@ function BookingContent({ eventId }: { eventId: string }) {
             },
           );
         }}
+      />
+      <GoogleLogin
+        open={showLogin}
+        onClose={() => setShowLogin(false)}
+        title="Log in to continue"
+        subtitle="Your booking is saved. Log in or sign up with email, phone or Google to finish it."
+        onSuccess={readStoredAuth}
       />
     </main>
   );

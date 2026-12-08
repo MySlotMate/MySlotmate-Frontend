@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { FcGoogle } from "react-icons/fc";
 import {
   FiPhone,
+  FiMail,
   FiLock,
   FiArrowRight,
   FiEdit2,
@@ -23,7 +24,14 @@ import {
   FiX,
 } from "react-icons/fi";
 import { clearStoredAuth, setStoredUserId } from "~/lib/auth-storage";
-import { sendLoginOTP, verifyLoginOTP, updateUserProfile } from "~/lib/api";
+import {
+  sendLoginOTP,
+  verifyLoginOTP,
+  sendEmailLoginOTP,
+  verifyEmailLoginOTP,
+  updateUserProfile,
+} from "~/lib/api";
+import { currentPath, setReturnTo } from "~/lib/returnTo";
 
 interface GoogleLoginProps {
   open: boolean;
@@ -33,9 +41,18 @@ interface GoogleLoginProps {
   subtitle?: string;
   /** Switching to a saved account: open its login method, prefilled. */
   hint?: LoginHint | null;
+  /** Called once the person is signed in (after onClose), e.g. to carry on to checkout. */
+  onSuccess?: () => void;
+  /**
+   * Where a first-time Google sign-in lands after /signup. Defaults to the
+   * page the login was opened on.
+   */
+  returnTo?: string;
 }
 
-type LoginType = "google" | "phone";
+type LoginType = "google" | "email" | "phone";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function GoogleLogin({
   open,
@@ -43,6 +60,8 @@ export default function GoogleLogin({
   title = "Log in or sign up",
   subtitle = "Find events near you and book your slot in a tap.",
   hint = null,
+  onSuccess,
+  returnTo,
 }: GoogleLoginProps) {
   const router = useRouter();
   const [agreed, setAgreed] = useState(false);
@@ -52,6 +71,7 @@ export default function GoogleLogin({
   // Phone Login States
   const [step, setStep] = useState<"phone" | "otp" | "name">("phone");
   const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
@@ -97,6 +117,7 @@ export default function GoogleLogin({
     } else {
       setStep("phone");
       setPhone("");
+      setEmail("");
       setOtp("");
       setSessionId(null);
       setName("");
@@ -152,12 +173,15 @@ export default function GoogleLogin({
         setStoredUserId(userId);
         toast.success("Welcome back!");
         onClose();
+        onSuccess?.();
         return;
       }
 
       // No account for this UID yet. Drop the previous session's ids so the
-      // signup page isn't skipped by its own "already signed up" guard.
+      // signup page isn't skipped by its own "already signed up" guard, and
+      // remember where to come back to (e.g. the checkout step).
       clearStoredAuth();
+      setReturnTo(returnTo ?? currentPath());
       onClose();
       router.push("/signup");
     } catch (err) {
@@ -172,6 +196,32 @@ export default function GoogleLogin({
     e.preventDefault();
     if (!agreed) {
       toast.error("Please agree to the Terms & Privacy Policy to continue");
+      return;
+    }
+    if (loginType === "email") {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!EMAIL_RE.test(cleanEmail)) {
+        toast.error("Please enter a valid email address");
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await sendEmailLoginOTP(cleanEmail);
+        if (res.success) {
+          setSessionId(res.data.session_id);
+          setStep("otp");
+          setCountdown(60);
+          toast.success("We emailed you a 6-digit code");
+        } else {
+          toast.error(res.error ?? "Failed to send the code. Try again.");
+        }
+      } catch (err) {
+        toast.error(
+          err instanceof Error ? err.message : "Failed to send the code.",
+        );
+      } finally {
+        setLoading(false);
+      }
       return;
     }
     const cleanPhone = phone.replace(/\D/g, "");
@@ -212,9 +262,20 @@ export default function GoogleLogin({
     const cleanPhone = phone.replace(/\D/g, "");
     const formattedPhone = `+91${cleanPhone}`;
     try {
-      const res = await verifyLoginOTP(formattedPhone, sessionId, otp);
+      const res =
+        loginType === "email"
+          ? await verifyEmailLoginOTP(
+              email.trim().toLowerCase(),
+              sessionId,
+              otp,
+            )
+          : await verifyLoginOTP(formattedPhone, sessionId, otp);
       if (res.success) {
         const { user, token, firebase_custom_token } = res.data;
+        const needsName = user.name === "Guest User" || user.name === "";
+        // This dialog asks for the name itself; stop the navbar opening a
+        // second copy of that step once the new sign-in is stored.
+        if (needsName) sessionStorage.setItem("msm_name_prompted", "1");
 
         // Save auth details
         localStorage.setItem("msm_auth_token", token);
@@ -230,12 +291,13 @@ export default function GoogleLogin({
           }
         }
 
-        if (user.name === "Guest User" || user.name === "") {
+        if (needsName) {
           setCreatedUserId(user.id);
           setStep("name");
         } else {
           toast.success("Welcome back!");
           onClose();
+          onSuccess?.();
         }
       } else {
         toast.error(res.error ?? "Incorrect verification code");
@@ -262,6 +324,7 @@ export default function GoogleLogin({
       if (res.success) {
         toast.success("Account created successfully!");
         onClose();
+        onSuccess?.();
         router.refresh();
       } else {
         toast.error(res.error ?? "Failed to save profile name");
@@ -331,14 +394,19 @@ export default function GoogleLogin({
                 {(
                   [
                     ["google", "Google"],
-                    ["phone", "Phone & OTP"],
+                    ["email", "Email"],
+                    ["phone", "Phone"],
                   ] as const
                 ).map(([key, label]) => (
                   <button
                     key={key}
                     type="button"
                     onClick={() => {
-                      if (!loading) setLoginType(key);
+                      if (loading) return;
+                      setLoginType(key);
+                      setStep("phone");
+                      setOtp("");
+                      setSessionId(null);
                     }}
                     className={`flex-1 rounded-full py-2 text-[13px] font-semibold transition ${
                       loginType === key
@@ -365,10 +433,41 @@ export default function GoogleLogin({
             </button>
           )}
 
-          {/* Phone */}
-          {loginType === "phone" && (
+          {/* Email or phone: a one-time code, then (first time) a name */}
+          {(loginType === "phone" ||
+            loginType === "email" ||
+            step === "name") && (
             <div className="relative">
-              {step === "phone" && (
+              {step === "phone" && loginType === "email" && (
+                <form onSubmit={handleSendOTP} className="space-y-4">
+                  <div>
+                    <label className={LABEL}>Email</label>
+                    <div className="relative">
+                      <FiMail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#777B98]" />
+                      <input
+                        type="email"
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@example.com"
+                        className={`${INPUT} pl-10`}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={
+                      !EMAIL_RE.test(email.trim()) || loading || !agreed
+                    }
+                    className={PRIMARY}
+                  >
+                    {loading ? "Sending code..." : "Email me a code"}
+                    {!loading && <FiArrowRight className="h-4 w-4" />}
+                  </button>
+                </form>
+              )}
+
+              {step === "phone" && loginType === "phone" && (
                 <form onSubmit={handleSendOTP} className="space-y-4">
                   <div>
                     <label className={LABEL}>Phone number</label>
@@ -407,9 +506,18 @@ export default function GoogleLogin({
               {step === "otp" && (
                 <form onSubmit={handleVerifyOTP} className="space-y-4">
                   <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#080914] px-4 py-3">
-                    <div className="flex items-center gap-2 text-sm text-[#A5A8C3]">
-                      <FiPhone className="h-4 w-4 text-[#777B98]" />
-                      <span>+91 {phone}</span>
+                    <div className="flex min-w-0 items-center gap-2 text-sm text-[#A5A8C3]">
+                      {loginType === "email" ? (
+                        <>
+                          <FiMail className="h-4 w-4 shrink-0 text-[#777B98]" />
+                          <span className="truncate">{email.trim()}</span>
+                        </>
+                      ) : (
+                        <>
+                          <FiPhone className="h-4 w-4 text-[#777B98]" />
+                          <span>+91 {phone}</span>
+                        </>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -434,7 +542,9 @@ export default function GoogleLogin({
                           const val = e.target.value.replace(/\D/g, "");
                           if (val.length <= 6) setOtp(val);
                         }}
-                        placeholder="0000 or 000000"
+                        placeholder={
+                          loginType === "email" ? "000000" : "0000 or 000000"
+                        }
                         maxLength={6}
                         className={`${INPUT} pl-10 text-center font-semibold tracking-[0.5em]`}
                       />

@@ -32,6 +32,7 @@ import {
   updateUserProfile,
 } from "~/lib/api";
 import { currentPath, setReturnTo } from "~/lib/returnTo";
+import AddContactForm from "~/components/AddContactForm";
 
 interface GoogleLoginProps {
   open: boolean;
@@ -69,7 +70,10 @@ export default function GoogleLogin({
   const [loginType, setLoginType] = useState<LoginType>("google");
 
   // Phone Login States
-  const [step, setStep] = useState<"phone" | "otp" | "name">("phone");
+  const [step, setStep] = useState<"phone" | "otp" | "name" | "link">("phone");
+  // After a code login: the other way in this account lacks (an email for a
+  // phone account, a phone for an email one), offered as an optional step.
+  const [linkKind, setLinkKind] = useState<"email" | "phone" | null>(null);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
@@ -116,6 +120,7 @@ export default function GoogleLogin({
       }
     } else {
       setStep("phone");
+      setLinkKind(null);
       setPhone("");
       setEmail("");
       setOtp("");
@@ -291,13 +296,20 @@ export default function GoogleLogin({
           }
         }
 
+        const missing =
+          loginType === "phone" && !user.email
+            ? "email"
+            : loginType === "email" && !user.phn_number
+              ? "phone"
+              : null;
+        setLinkKind(missing);
         if (needsName) {
           setCreatedUserId(user.id);
           setStep("name");
         } else {
           toast.success("Welcome back!");
-          onClose();
-          onSuccess?.();
+          if (missing) setStep("link");
+          else finish();
         }
       } else {
         toast.error(res.error ?? "Incorrect verification code");
@@ -308,6 +320,12 @@ export default function GoogleLogin({
     } finally {
       setLoading(false);
     }
+  };
+
+  // Signed in and nothing left to ask: close and carry on (e.g. to checkout).
+  const finish = () => {
+    onClose();
+    onSuccess?.();
   };
 
   const handleFinishSignup = async (e: React.FormEvent) => {
@@ -323,9 +341,9 @@ export default function GoogleLogin({
       const res = await updateUserProfile(createdUserId, { name: name.trim() });
       if (res.success) {
         toast.success("Account created successfully!");
-        onClose();
-        onSuccess?.();
         router.refresh();
+        if (linkKind) setStep("link");
+        else finish();
       } else {
         toast.error(res.error ?? "Failed to save profile name");
       }
@@ -338,6 +356,10 @@ export default function GoogleLogin({
   };
 
   if (!open) return null;
+
+  // The name and add-contact steps come after sign-in: no close button, no
+  // provider tabs or terms (the person is already signed in).
+  const inSetup = step === "name" || step === "link";
 
   const PRIMARY =
     "flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#7B2FFF] to-[#A020F0] py-3.5 text-base font-semibold text-white shadow-[0_12px_30px_-10px_rgb(160_32_240/0.7)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:bg-none disabled:bg-white/10 disabled:text-white/40 disabled:shadow-none";
@@ -353,7 +375,7 @@ export default function GoogleLogin({
       <div
         className="msm-modal fixed inset-0 z-[300] flex items-center justify-center bg-black/70 p-4 backdrop-blur-md"
         onClick={(e) => {
-          if (e.target === e.currentTarget && step !== "name") onClose();
+          if (e.target === e.currentTarget && !inSetup) onClose();
         }}
       >
         <div className="relative max-h-[90vh] w-full max-w-[400px] overflow-y-auto rounded-[28px] border border-white/10 bg-[#121426] px-6 pt-8 pb-7 font-[family-name:var(--font-inter)] text-white shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9)] sm:px-8">
@@ -363,7 +385,7 @@ export default function GoogleLogin({
             className="pointer-events-none absolute -top-24 left-1/2 h-48 w-72 -translate-x-1/2 rounded-full bg-[#A020F0]/30 blur-3xl"
           />
 
-          {step !== "name" && (
+          {!inSetup && (
             <button
               onClick={onClose}
               className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full text-[#A5A8C3] transition hover:bg-white/10 hover:text-white"
@@ -373,7 +395,7 @@ export default function GoogleLogin({
             </button>
           )}
 
-          {step !== "name" && (
+          {!inSetup && (
             <div className="relative">
               <Image
                 src="/assets/brand/logo-horizontal-white.png"
@@ -422,7 +444,7 @@ export default function GoogleLogin({
           )}
 
           {/* Google */}
-          {loginType === "google" && step !== "name" && (
+          {loginType === "google" && !inSetup && (
             <button
               onClick={handleGoogleLogin}
               disabled={!agreed || loading}
@@ -434,9 +456,7 @@ export default function GoogleLogin({
           )}
 
           {/* Email or phone: a one-time code, then (first time) a name */}
-          {(loginType === "phone" ||
-            loginType === "email" ||
-            step === "name") && (
+          {(loginType === "phone" || loginType === "email" || inSetup) && (
             <div className="relative">
               {step === "phone" && loginType === "email" && (
                 <form onSubmit={handleSendOTP} className="space-y-4">
@@ -612,10 +632,39 @@ export default function GoogleLogin({
                   </button>
                 </form>
               )}
+
+              {step === "link" && linkKind && (
+                <div className="space-y-5">
+                  <div className="text-center">
+                    <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#241333] text-[#D8B4FE] ring-1 ring-[#652A91]">
+                      {linkKind === "email" ? (
+                        <FiMail className="h-6 w-6" />
+                      ) : (
+                        <FiPhone className="h-6 w-6" />
+                      )}
+                    </div>
+                    <h3 className="font-outfit text-xl font-medium text-white">
+                      {linkKind === "email"
+                        ? "Add your email?"
+                        : "Add your phone?"}
+                    </h3>
+                    <p className="mt-1 text-sm text-[#A5A8C3]">
+                      {linkKind === "email"
+                        ? "Log in with it too, and get booking emails. Optional."
+                        : "Log in with it too, and get booking updates on WhatsApp. Optional."}
+                    </p>
+                  </div>
+                  <AddContactForm
+                    kind={linkKind}
+                    onDone={finish}
+                    onSkip={finish}
+                  />
+                </div>
+              )}
             </div>
           )}
 
-          {step !== "name" && (
+          {!inSetup && (
             <>
               <label className="mt-6 flex cursor-pointer items-start gap-3 text-xs leading-5 text-[#A5A8C3]">
                 <input

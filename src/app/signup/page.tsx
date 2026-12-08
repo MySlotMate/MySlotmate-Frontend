@@ -90,15 +90,12 @@ export default function SignUpPage() {
       setError("Name is required.");
       return;
     }
-    // Phone is optional (email is enough to sign up and book); when given it
-    // must be a full number, used for booking updates on WhatsApp/SMS.
-    let phn = phone.replace(/\D/g, "");
-    if (phn && phn.length < 10) {
-      setError("Enter a full 10-digit phone number, or leave it empty.");
-      return;
-    }
-    if (phn.length === 10) phn = `+91${phn}`;
-    else if (phn && !phn.startsWith("+")) phn = `+${phn}`;
+    // No phone is asked for here: a number typed without a code would let
+    // whoever holds it log in to this account by phone. It can be added, with
+    // a code, from the profile. Only a number an admin already put on the
+    // record (prefilled, locked) is sent.
+    const digits = phone.replace(/\D/g, "");
+    const phn = prefilled && digits.length === 10 ? `+91${digits}` : "";
 
     try {
       const res = await signUpMutation.mutateAsync({
@@ -249,50 +246,38 @@ export default function SignUpPage() {
                   </div>
                 </div>
 
-                {/* Phone */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold tracking-wide text-[#A5A8C3] uppercase">
-                    Phone number{" "}
-                    {!prefilled && (
-                      <span className="font-normal tracking-normal normal-case">
-                        (optional)
-                      </span>
-                    )}
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 items-center gap-1.5">
-                      <FiPhone className="h-4 w-4 text-[#777B98]" />
-                      <span className="text-sm font-medium text-[#A5A8C3]">
-                        +91
-                      </span>
-                      <div className="h-4 w-[1px] bg-white/10" />
+                {/* Phone: shown only when an admin already put one on the record */}
+                {prefilled ? (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold tracking-wide text-[#A5A8C3] uppercase">
+                      Phone number
+                    </label>
+                    <div className="relative">
+                      <div className="pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 items-center gap-1.5">
+                        <FiPhone className="h-4 w-4 text-[#777B98]" />
+                        <span className="text-sm font-medium text-[#A5A8C3]">
+                          +91
+                        </span>
+                        <div className="h-4 w-[1px] bg-white/10" />
+                      </div>
+                      <input
+                        value={phone}
+                        readOnly
+                        type="tel"
+                        className="w-full cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.04] py-3 pr-4 pl-[78px] text-sm text-[#A5A8C3] outline-none"
+                      />
                     </div>
-                    <input
-                      value={phone}
-                      onChange={(e) => {
-                        let val = e.target.value.replace(/\D/g, "");
-                        if (val.length === 12 && val.startsWith("91")) {
-                          val = val.slice(2);
-                        }
-                        if (val.length <= 10) setPhone(val);
-                      }}
-                      readOnly={prefilled}
-                      placeholder="98765 43210"
-                      type="tel"
-                      maxLength={10}
-                      className={`w-full rounded-lg border py-3 pr-4 pl-[78px] text-sm transition outline-none ${
-                        prefilled
-                          ? "cursor-not-allowed border-white/10 bg-white/[0.04] text-[#A5A8C3]"
-                          : "border-white/15 text-white focus:border-[#A020F0] focus:ring-1 focus:ring-[#A020F0]"
-                      }`}
-                    />
+                    <p className="mt-1 text-xs text-[#777B98]">
+                      This is the number already on your record. Ask support to
+                      change it.
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs text-[#777B98]">
-                    {prefilled
-                      ? "This is the number already on your record. Ask support to change it."
-                      : "Add it to get booking updates on WhatsApp/SMS. You can skip it."}
+                ) : (
+                  <p className="text-xs text-[#777B98]">
+                    No phone needed. You can add one later from your profile to
+                    log in with it and get WhatsApp updates.
                   </p>
-                </div>
+                )}
 
                 {/* Error */}
                 {error && (

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, CalendarDays, Clock, MapPin } from "lucide-react";
 import { eventPriceLabel } from "~/lib/price";
-import { useBookingFee } from "~/hooks/useApi";
 import { formatIST } from "~/lib/datetime";
 import { getMoodDisplayLabel } from "~/lib/moods";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
@@ -18,8 +17,7 @@ export default function SlotCard({
   index?: number;
 }) {
   const when = whenOf(event);
-  const bookingFee = useBookingFee();
-  const price = eventPriceLabel(event, bookingFee);
+  const price = eventPriceLabel(event);
   const place = placeOf(event);
   const badge = isOneOnOne(event)
     ? "1:1 session"

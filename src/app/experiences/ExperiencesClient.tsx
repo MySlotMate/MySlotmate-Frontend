@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState, useMemo } from "react";
-import { useBookingFee, useListPublicEvents } from "~/hooks/useApi";
+import { useListPublicEvents } from "~/hooks/useApi";
 import {
   getSavedLocation,
   type CityLocation,
@@ -19,7 +19,6 @@ export default function ExperiencesClient({
 }: {
   initialEvents: EventDTO[];
 }) {
-  const bookingFee = useBookingFee();
   const [location, setLocation] = useState<CityLocation | null>(null);
   const [filterByLocation, setFilterByLocation] = useState(false);
   const [moodFilter, setMoodFilter] = useState<string>("all");
@@ -147,7 +146,7 @@ export default function ExperiencesClient({
                     ? event.avg_rating.toFixed(1)
                     : "New"
                 }
-                price={eventPriceLabel(event, bookingFee)}
+                price={eventPriceLabel(event)}
                 time={event.time}
                 location={event.location}
                 isOnline={event.is_online}

@@ -79,7 +79,7 @@ export const getPublicEvent = cache(
     fetchPublic<EventDTO>(`/events/${slug}`),
 );
 
-/** The guest booking fee, so server-rendered prices already include it. */
+/** The guest booking fee, for the payment step (listings show host prices). */
 export const getBookingFee = cache(async () =>
   fetchPublic<BookingFee>("/platform-settings/booking_fee"),
 );

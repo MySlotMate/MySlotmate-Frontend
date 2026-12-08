@@ -10,7 +10,7 @@ const SUPPORT_EMAIL = "support@myslotmate.com";
 export default function EventFaq({
   event,
   noun,
-  feeIncluded,
+  feeAdded,
 }: {
   event: Pick<
     EventDTO,
@@ -18,8 +18,8 @@ export default function EventFaq({
   >;
   /** "session" for one-on-one listings, as the rest of the page says. */
   noun: "experience" | "session";
-  /** The prices shown include a guest booking fee. */
-  feeIncluded: boolean;
+  /** A guest booking fee is added to the prices shown, at checkout. */
+  feeAdded: boolean;
 }) {
   const faqs: { q: string; a: string }[] = [
     {
@@ -34,8 +34,8 @@ export default function EventFaq({
       : {
           q: "How do I pay?",
           a: `Securely through Razorpay with UPI, cards or netbanking, or from your Myslotmate wallet.${
-            feeIncluded
-              ? " The price you see includes the platform fee (incl. GST), so nothing is added at checkout."
+            feeAdded
+              ? " The price you see is the host's. A platform fee (incl. GST) is added at checkout, and you see it before you pay."
               : ""
           }`,
         },

@@ -9,6 +9,7 @@ import { Breadcrumb, Navbar } from "~/components";
 import { toast } from "sonner";
 import { FiPhone, FiUser, FiMail, FiArrowRight } from "react-icons/fi";
 import { setStoredUserId } from "~/lib/auth-storage";
+import { takeReturnTo } from "~/lib/returnTo";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -21,6 +22,9 @@ export default function SignUpPage() {
   // number is on file and is what the host record uses, so it is shown and
   // locked rather than asked for a second time.
   const [prefilled, setPrefilled] = useState(false);
+
+  // Back to where the login started (e.g. the checkout step), else home.
+  const done = () => router.replace(takeReturnTo() ?? "/");
 
   const signUpMutation = useSignUp();
   const submitting = signUpMutation.isPending;
@@ -74,7 +78,7 @@ export default function SignUpPage() {
   /* If user already completed signup, redirect home */
   useEffect(() => {
     const id = localStorage.getItem("msm_user_id");
-    if (id) router.replace("/");
+    if (id) router.replace(takeReturnTo() ?? "/");
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -86,15 +90,12 @@ export default function SignUpPage() {
       setError("Name is required.");
       return;
     }
-    if (!phone.trim() || phone.replace(/\D/g, "").length < 10) {
-      setError("Enter a valid phone number.");
-      return;
-    }
-
-    // Normalise phone → +91…
-    let phn = phone.replace(/\D/g, "");
-    if (phn.length === 10) phn = `+91${phn}`;
-    else if (!phn.startsWith("+")) phn = `+${phn}`;
+    // No phone is asked for here: a number typed without a code would let
+    // whoever holds it log in to this account by phone. It can be added, with
+    // a code, from the profile. Only a number an admin already put on the
+    // record (prefilled, locked) is sent.
+    const digits = phone.replace(/\D/g, "");
+    const phn = prefilled && digits.length === 10 ? `+91${digits}` : "";
 
     try {
       const res = await signUpMutation.mutateAsync({
@@ -107,7 +108,7 @@ export default function SignUpPage() {
       // Save user id for future API calls
       setStoredUserId(res.data.id);
       toast.success("Account created successfully!");
-      router.replace("/");
+      done();
     } catch (err: unknown) {
       const apiErr = err as Error & { status?: number };
       if (apiErr.status === 409) {
@@ -125,7 +126,7 @@ export default function SignUpPage() {
             if (userId) {
               setStoredUserId(userId);
               toast.info("Welcome back!");
-              router.replace("/");
+              done();
               return;
             } else {
               console.warn("No ID in response:", response);
@@ -138,7 +139,7 @@ export default function SignUpPage() {
         }
         // Fallback: redirect and let Navbar handle it
         toast.info("Welcome back!");
-        router.replace("/");
+        done();
       } else {
         const msg = apiErr.message || "Something went wrong. Please try again.";
         setError(msg);
@@ -245,45 +246,38 @@ export default function SignUpPage() {
                   </div>
                 </div>
 
-                {/* Phone */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold tracking-wide text-[#A5A8C3] uppercase">
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <div className="pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 items-center gap-1.5">
-                      <FiPhone className="h-4 w-4 text-[#777B98]" />
-                      <span className="text-sm font-medium text-[#A5A8C3]">
-                        +91
-                      </span>
-                      <div className="h-4 w-[1px] bg-white/10" />
+                {/* Phone: shown only when an admin already put one on the record */}
+                {prefilled ? (
+                  <div>
+                    <label className="mb-1.5 block text-xs font-semibold tracking-wide text-[#A5A8C3] uppercase">
+                      Phone number
+                    </label>
+                    <div className="relative">
+                      <div className="pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 items-center gap-1.5">
+                        <FiPhone className="h-4 w-4 text-[#777B98]" />
+                        <span className="text-sm font-medium text-[#A5A8C3]">
+                          +91
+                        </span>
+                        <div className="h-4 w-[1px] bg-white/10" />
+                      </div>
+                      <input
+                        value={phone}
+                        readOnly
+                        type="tel"
+                        className="w-full cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.04] py-3 pr-4 pl-[78px] text-sm text-[#A5A8C3] outline-none"
+                      />
                     </div>
-                    <input
-                      value={phone}
-                      onChange={(e) => {
-                        let val = e.target.value.replace(/\D/g, "");
-                        if (val.length === 12 && val.startsWith("91")) {
-                          val = val.slice(2);
-                        }
-                        if (val.length <= 10) setPhone(val);
-                      }}
-                      readOnly={prefilled}
-                      placeholder="98765 43210"
-                      type="tel"
-                      maxLength={10}
-                      className={`w-full rounded-lg border py-3 pr-4 pl-[78px] text-sm transition outline-none ${
-                        prefilled
-                          ? "cursor-not-allowed border-white/10 bg-white/[0.04] text-[#A5A8C3]"
-                          : "border-white/15 text-white focus:border-[#A020F0] focus:ring-1 focus:ring-[#A020F0]"
-                      }`}
-                    />
+                    <p className="mt-1 text-xs text-[#777B98]">
+                      This is the number already on your record. Ask support to
+                      change it.
+                    </p>
                   </div>
-                  <p className="mt-1 text-xs text-[#777B98]">
-                    {prefilled
-                      ? "This is the number already on your record. Ask support to change it."
-                      : "We'll use this to send you booking updates."}
+                ) : (
+                  <p className="text-xs text-[#777B98]">
+                    No phone needed. You can add one later from your profile to
+                    log in with it and get WhatsApp updates.
                   </p>
-                </div>
+                )}
 
                 {/* Error */}
                 {error && (

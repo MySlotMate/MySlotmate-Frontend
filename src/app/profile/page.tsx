@@ -47,6 +47,7 @@ import {
 } from "~/hooks/useApi";
 import { useListTimeAction } from "~/hooks/useListTimeAction";
 import { useMoments } from "~/hooks/useMoments";
+import AddContactForm from "~/components/AddContactForm";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { computeBadges } from "~/lib/badges";
 import { categoryOf } from "~/lib/categories";
@@ -263,6 +264,8 @@ export default function ProfilePage() {
   }, []);
 
   const { data: user } = useUserProfile(userId);
+  // Inline "add email / add phone" form open in the private details block.
+  const [adding, setAdding] = useState<"email" | "phone" | null>(null);
   const { data: application } = useApplicationStatus(userId);
   const hasHostRecord = Boolean(application?.status?.application_status);
   const { data: host, isLoading: hostLoading } = useMyHost(
@@ -371,17 +374,51 @@ export default function ProfilePage() {
       )}
       <InfoBlock title="Only you can see this">
         <ul className="flex flex-col gap-2 text-[13px] text-white/65">
-          {email && (
+          {email ? (
             <li className="flex items-center gap-2.5">
               <Mail className="h-3.5 w-3.5 shrink-0 text-white/35" />
               <span className="truncate">{email}</span>
             </li>
+          ) : (
+            user && (
+              <li className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAdding(adding === "email" ? null : "email")}
+                  className="flex items-center gap-2.5 text-left font-semibold text-[#D8B4FE] hover:text-white"
+                >
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
+                  Add an email to log in with
+                </button>
+                {adding === "email" && (
+                  <AddContactForm kind="email" onDone={() => setAdding(null)} />
+                )}
+              </li>
+            )
           )}
-          {phone && (
+          {phone && user?.is_phone_verified !== false ? (
             <li className="flex items-center gap-2.5">
               <Phone className="h-3.5 w-3.5 shrink-0 text-white/35" />
               {phone}
             </li>
+          ) : (
+            user && (
+              <li className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAdding(adding === "phone" ? null : "phone")}
+                  className="flex items-center gap-2.5 text-left font-semibold text-[#D8B4FE] hover:text-white"
+                >
+                  <Phone className="h-3.5 w-3.5 shrink-0" />
+                  {phone
+                    ? `Verify ${phone} to log in with it`
+                    : "Add a phone to log in with"}
+                </button>
+                {adding === "phone" && (
+                  <AddContactForm kind="phone" onDone={() => setAdding(null)} />
+                )}
+              </li>
+            )
           )}
           <li className="flex items-center gap-2.5">
             <Users className="h-3.5 w-3.5 shrink-0 text-white/35" />

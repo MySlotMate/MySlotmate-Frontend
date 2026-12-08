@@ -135,6 +135,7 @@ export interface UserDTO {
   city: string | null;
   account_id: string | null;
   is_verified: boolean;
+  is_phone_verified?: boolean;
   verified_at: string | null;
   created_at: string;
   updated_at: string;
@@ -238,6 +239,50 @@ export function verifyLoginOTP(
   return apiFetch<PhoneLoginVerifyResponse>("/auth/otp/login/verify", {
     method: "POST",
     data: { phone, session_id: sessionID, otp, ...profile },
+  });
+}
+
+/** POST /auth/otp/email/send — email a one-time login code (no phone needed). */
+export function sendEmailLoginOTP(email: string) {
+  return apiFetch<PhoneLoginSendResponse>("/auth/otp/email/send", {
+    method: "POST",
+    data: { email },
+  });
+}
+
+/** POST /auth/otp/email/verify — signs in, or creates an email-only account. */
+export function verifyEmailLoginOTP(
+  email: string,
+  sessionID: string,
+  otp: string,
+) {
+  return apiFetch<PhoneLoginVerifyResponse>("/auth/otp/email/verify", {
+    method: "POST",
+    data: { email, session_id: sessionID, otp },
+  });
+}
+
+/**
+ * Add a second way to log in to the signed-in account: an email or a phone,
+ * saved only after the one-time code sent to it is entered. 409 = it is
+ * already on another account.
+ */
+export function sendAddContactOTP(kind: "email" | "phone", value: string) {
+  return apiFetch<PhoneLoginSendResponse>(`/users/me/${kind}/send`, {
+    method: "POST",
+    data: { [kind]: value },
+  });
+}
+
+export function verifyAddContactOTP(
+  kind: "email" | "phone",
+  value: string,
+  sessionID: string,
+  otp: string,
+) {
+  return apiFetch<UserDTO>(`/users/me/${kind}/verify`, {
+    method: "POST",
+    data: { [kind]: value, session_id: sessionID, otp },
   });
 }
 

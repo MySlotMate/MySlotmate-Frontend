@@ -41,7 +41,6 @@ import {
   useIsExperienceSaved,
   useListHosts,
   useListPublicEvents,
-  useBookingFee,
   usePlatformSetting,
   useSaveExperience,
   useUnsaveExperience,
@@ -241,7 +240,6 @@ export function MobileHero({
   events: EventDTO[];
   hostById: Map<string, PublicHostProfileDTO>;
 }) {
-  const bookingFee = useBookingFee();
   const rowRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -324,7 +322,7 @@ export function MobileHero({
         className="relative flex snap-x snap-mandatory gap-3 overflow-x-auto px-[8%] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {slides.map((e, slide) => {
-          const price = eventPriceLabel(e, bookingFee);
+          const price = eventPriceLabel(e);
           const host = hostById.get(e.host_id);
           const isCopy = looping && (slide === 0 || slide > count);
           const hostName = host
@@ -383,7 +381,6 @@ export function MobileHero({
 }
 
 function Hero({ events }: { events: EventDTO[] }) {
-  const bookingFee = useBookingFee();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
@@ -402,7 +399,7 @@ function Hero({ events }: { events: EventDTO[] }) {
   if (count === 0) return null;
   const e = events[Math.min(index, count - 1)]!;
   const href = `/experience/${e.slug}`;
-  const price = eventPriceLabel(e, bookingFee);
+  const price = eventPriceLabel(e);
 
   return (
     <section
@@ -597,8 +594,7 @@ function SessionCard({
   event: EventDTO;
   host?: PublicHostProfileDTO;
 }) {
-  const bookingFee = useBookingFee();
-  const price = eventPriceLabel(e, bookingFee);
+  const price = eventPriceLabel(e);
   const mins = e.duration_minutes ?? 60;
   const length =
     mins < 60

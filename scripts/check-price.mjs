@@ -37,14 +37,14 @@ assert.equal(bookingFeeCents(50000, flat(-500)), 0); // never a discount
 assert.equal(allInCents(2 * 489900, pct(10)), 979800 + 97900);
 
 const event = { is_free: false, price_cents: 489900, price_tiers: [] };
+// Cards show the host's price; the fee is added only on the payment step.
 assert.equal(eventPriceLabel(event), "₹4899");
-assert.equal(eventPriceLabel(event, pct(10)), "₹5388");
-assert.equal(eventPriceLabel({ ...event, is_free: true }, pct(10)), "Free");
+assert.equal(eventPriceLabel({ ...event, is_free: true }), "Free");
 const tiered = {
   is_free: false,
   price_cents: 0,
   price_tiers: [{ price_cents: 489900 }, { price_cents: 899900 }],
 };
-assert.equal(eventPriceLabel(tiered, pct(10)), "₹5388+");
+assert.equal(eventPriceLabel(tiered), "₹4899+");
 
 console.log("check-price: ok");

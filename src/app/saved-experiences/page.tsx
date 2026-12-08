@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
-  useBookingFee,
   useSavedExperiences,
   useListPublicEvents,
   useUnsaveExperience,
@@ -28,7 +27,6 @@ interface SavedExperienceWithEvent {
 }
 
 export default function SavedExperiencesPage() {
-  const bookingFee = useBookingFee();
   const [userId, setUserId] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
@@ -172,7 +170,7 @@ export default function SavedExperiencesPage() {
                         </div>
                       )}
                       <div className="font-bold text-[#D8B4FE]">
-                        {eventPriceLabel(event, bookingFee)}
+                        {eventPriceLabel(event)}
                       </div>
                     </div>
                   </div>

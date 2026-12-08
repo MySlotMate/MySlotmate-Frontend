@@ -5,7 +5,6 @@ import { LuLoader2 } from "react-icons/lu";
 import { ChevronLeft, ChevronRight, Heart } from "lucide-react";
 import { toast } from "sonner";
 import {
-  useBookingFee,
   useListPublicEvents,
   useIsExperienceSaved,
   useSaveExperience,
@@ -131,7 +130,6 @@ const TrendingCard = ({
 };
 
 const Trending = () => {
-  const bookingFee = useBookingFee();
   const [location, setLocation] = useState<CityLocation | null>(null);
   const [mounted, setMounted] = useState(false);
   const cardsViewportRef = useRef<HTMLDivElement>(null);
@@ -249,7 +247,7 @@ const Trending = () => {
                 slug={event.slug}
                 title={event.title}
                 imageUrl={event.cover_image_url ?? ""}
-                pricing={eventPriceLabel(event, bookingFee)}
+                pricing={eventPriceLabel(event)}
                 duration={`${event.duration_minutes ?? 0} mins`}
                 mood={event.mood ?? "Experience"}
               />

@@ -19,7 +19,7 @@ import {
   useBookingFee,
   usePublicHostProfile,
 } from "~/hooks/useApi";
-import { allInCents, bookingFeeCents } from "~/lib/price";
+import { bookingFeeCents } from "~/lib/price";
 import { isUnverifiedHost } from "~/lib/hostTier";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { cancellationCopy } from "~/lib/cancellation";
@@ -103,8 +103,8 @@ export default function TicketsClient({
   );
   const event = fetchedEvent ?? initialEvent ?? undefined;
   const { data: availability } = useEventAvailability(event?.id ?? null);
-  // Prices here include the guest booking fee, so Continue shows the same
-  // total as "To pay" on the payment step (before any coupon).
+  // Prices here are the host's. The guest booking fee is added only in the
+  // payment step's breakdown; this step just says that it will be.
   const bookingFee = useBookingFee();
   const { data: host } = usePublicHostProfile(event?.host_id ?? null);
   // The guest's monthly pass, if any — same query (and cache) as the pass card.
@@ -339,7 +339,7 @@ export default function TicketsClient({
                       <p className="mt-1 text-[15px] text-white/65">
                         {isFree || row.cents === 0
                           ? "Free"
-                          : rupees(allInCents(row.cents, bookingFee))}
+                          : rupees(row.cents)}
                         {!rowSoldOut && left !== undefined && left <= 10 && (
                           <span className="ml-2 text-sm text-[#D8B4FE]">
                             {left} left
@@ -376,6 +376,11 @@ export default function TicketsClient({
             {event.capacity > 1 && !soldOut && spotsLeft <= 10 && (
               <p className="mt-3 text-sm text-[#D8B4FE]">
                 Only {spotsLeft} slot{spotsLeft === 1 ? "" : "s"} left
+              </p>
+            )}
+            {!isFree && bookingFeeCents(unitPrice * guests, bookingFee) > 0 && (
+              <p className="mt-3 text-[13px] leading-5 text-white/50">
+                Platform fee (incl. GST) added at checkout
               </p>
             )}
           </section>
@@ -437,11 +442,11 @@ export default function TicketsClient({
                   ? "Fully booked"
                   : passCovers && !isFree
                     ? passExtraCents > 0
-                      ? `Continue · pass + ${rupees(allInCents(passExtraCents, bookingFee))}`
+                      ? `Continue · pass + ${rupees(passExtraCents)}`
                       : "Continue · use my pass"
                     : isFree || unitPrice === 0
                       ? `Continue · ${guests} ticket${guests === 1 ? "" : "s"}`
-                      : `Continue · ${rupees(allInCents(unitPrice * guests, bookingFee))}${bookingFeeCents(unitPrice * guests, bookingFee) > 0 ? " all-in" : ""}`}
+                      : `Continue · ${rupees(unitPrice * guests)}`}
             </button>
           </StickyAction>
         </BookingShell>

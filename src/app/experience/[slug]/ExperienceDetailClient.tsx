@@ -594,7 +594,8 @@ export default function ExperienceDetailClient({
     initialEvent ? { success: true, data: initialEvent } : undefined,
   );
   const liveEvent = fetchedEvent ?? initialEvent ?? undefined;
-  // Seeds the fee for the tickets step too, so prices match from the start.
+  // Prices here are the host's; the fee is only added on the payment step
+  // (and said so in the FAQ). Also seeds the fee for the steps after this.
   const bookingFee = useBookingFee(initialBookingFee);
   const event =
     liveEvent && contentOverride
@@ -963,7 +964,7 @@ export default function ExperienceDetailClient({
                     {event.price_tiers.map((t) => {
                       const price = event.is_free
                         ? "Free"
-                        : rupees(allInCents(t.price_cents, bookingFee));
+                        : rupees(t.price_cents);
                       const row = (
                         <>
                           <span className="font-medium text-white">
@@ -1048,7 +1049,7 @@ export default function ExperienceDetailClient({
               <EventFaq
                 event={event}
                 noun={noun === "session" ? "session" : "experience"}
-                feeIncluded={bookingFeeCents(fromCents, bookingFee) > 0}
+                feeAdded={bookingFeeCents(fromCents, bookingFee) > 0}
               />
             </div>
           </div>
@@ -1059,7 +1060,7 @@ export default function ExperienceDetailClient({
         label={
           event.is_free
             ? `${bookWord} · Free`
-            : `${bookWord} from ${rupees(allInCents(fromCents, bookingFee))}${bookingFeeCents(fromCents, bookingFee) > 0 ? " all-in" : ""}`
+            : `${bookWord} from ${rupees(fromCents)}`
         }
         status={barStatus}
         href={ticketsHref}

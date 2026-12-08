@@ -32,7 +32,7 @@ export default function HomeClient({
   initialBookingFee: BookingFee | null;
   featuredIds: string[] | null;
 }) {
-  // Seeds the query cache so every card's price includes the fee on first paint.
+  // Seeds the query cache with the guest fee for the payment step.
   useBookingFee(initialBookingFee);
   const { userId } = useStoredAuth();
   // Auth lives in localStorage, so the server can't know it. Only the first

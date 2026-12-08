@@ -17,7 +17,6 @@ import {
 import { formatIST } from "~/lib/datetime";
 import type { EventDTO } from "~/lib/api";
 import { eventPriceLabel } from "~/lib/price";
-import { useBookingFee } from "~/hooks/useApi";
 
 interface RecommendationPopupProps {
   isOpen: boolean;
@@ -33,7 +32,6 @@ export function RecommendationPopup({
   reason = "We think you'll love this experience too!",
 }: RecommendationPopupProps) {
   const [isAnimating, setIsAnimating] = useState(false);
-  const bookingFee = useBookingFee();
 
   useEffect(() => {
     if (isOpen) {
@@ -163,7 +161,7 @@ export function RecommendationPopup({
             <div>
               <p className="text-xs text-white/50">Price per person</p>
               <p className="text-xl font-bold text-[#D8B4FE]">
-                {eventPriceLabel(event, bookingFee)}
+                {eventPriceLabel(event)}
               </p>
             </div>
             <Link

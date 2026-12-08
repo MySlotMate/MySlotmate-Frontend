@@ -36,12 +36,12 @@ export const allInCents = (
 /**
  * Display price label for an event card. Accounts for ticket tiers: a tiered
  * event stores price_cents = 0 with the real prices in price_tiers, so we show
- * the cheapest tier ("₹500") instead of falsely reading it as Free. Pass the
- * booking fee (useBookingFee) to show what one ticket really costs at checkout.
+ * the cheapest tier ("₹500") instead of falsely reading it as Free. This is
+ * the host's advertised price: the guest booking fee is added only in the
+ * payment step's breakdown, never on a listing.
  */
 export function eventPriceLabel(
   event: Pick<EventDTO, "is_free" | "price_cents" | "price_tiers">,
-  fee?: BookingFee | null,
 ): string {
   if (event.is_free) return "Free";
 
@@ -53,9 +53,9 @@ export function eventPriceLabel(
     // Append "+" when tiers span more than one price so the card signals a
     // "from" / dynamic price rather than a single fixed one.
     const suffix = max > min ? "+" : "";
-    return `₹${Math.round(allInCents(min, fee) / 100)}${suffix}`;
+    return `₹${Math.round(min / 100)}${suffix}`;
   }
 
   if (!event.price_cents) return "Free";
-  return `₹${Math.round(allInCents(event.price_cents, fee) / 100)}`;
+  return `₹${Math.round(event.price_cents / 100)}`;
 }

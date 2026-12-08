@@ -3,6 +3,9 @@ import * as components from "../components";
 import { useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { MoodProvider } from "~/context/MoodContext";
+import WebsiteNav from "~/components/website/WebsiteNav";
+import { useStoredAuth } from "~/hooks/useStoredAuth";
+import { useHydrated } from "~/hooks/useHydrated";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
 import type { HomepageMarketingConfig } from "~/components/home/ShowcaseSections";
 
@@ -24,6 +27,10 @@ export default function SignedInHome({
   featuredIds: string[] | null;
 }) {
   const mainRef = useRef<HTMLElement>(null);
+  // Signed-out visitors get no app sidebar (AppSidebar), so they need the
+  // website header with "Log in"; same split as the event page.
+  const { userId } = useStoredAuth();
+  const appChrome = useHydrated() && Boolean(userId);
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -52,7 +59,7 @@ export default function SignedInHome({
         ref={mainRef}
         className="flex min-h-screen flex-col items-center overflow-x-clip bg-[#080914] text-white max-md:pb-28"
       >
-        <components.Navbar dark />
+        {appChrome ? <components.Navbar dark /> : <WebsiteNav />}
 
         {/* The hero carousel uses h2s, so the page's one H1 is for screen readers and search. */}
         <h1 className="sr-only">

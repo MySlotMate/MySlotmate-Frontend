@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { captureUtm } from "~/lib/utm";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -17,6 +18,11 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         },
       }),
   );
+
+  // Keep ad (UTM) tags from the landing URL for the booking they lead to.
+  // Read during the first render, before any page effect can rewrite the URL
+  // (e.g. /explore's filter sync). On the server captureUtm is a no-op.
+  useState(captureUtm);
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

@@ -5,6 +5,7 @@
 import axios, { type AxiosError } from "axios";
 import { env } from "~/env";
 import { clearStoredAuth, getStoredUserId } from "~/lib/auth-storage";
+import type { Utm } from "~/lib/utm";
 
 const BASE: string = env.NEXT_PUBLIC_API_URL;
 
@@ -2039,6 +2040,8 @@ export interface CreateBookingPayload {
   passkey?: string;
   /** Comp code that waives the whole booking to free. */
   coupon_code?: string;
+  /** Ad tags of the link the guest arrived from (src/lib/utm.ts). */
+  utm?: Utm;
 }
 
 /**

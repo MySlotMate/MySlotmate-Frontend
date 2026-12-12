@@ -1006,7 +1006,7 @@ export default function HomeFeed({
 
         {topHosts.length > 0 && (
           <section>
-            <SectionHeader title="Hosts on Myslotmate" href="/hosts" />
+            <SectionHeader title="Hosts on Myslotmate" href="/explore?type=hosts" />
             <div className="-mx-5 flex gap-6 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:gap-8 md:px-0 [&::-webkit-scrollbar]:hidden">
               {topHosts.map((h) => {
                 const rating = ratingOf(h.avg_rating_override ?? h.avg_rating);

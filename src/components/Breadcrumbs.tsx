@@ -40,7 +40,7 @@ const LABELS: Record<string, string> = {
 /** Dynamic pages and the list page they belong under. */
 const PARENTS: Record<string, { label: string; href: string }> = {
   experience: { label: "Explore", href: "/explore" },
-  host: { label: "Hosts", href: "/hosts" },
+  host: { label: "Hosts", href: "/explore?type=hosts" },
 };
 
 interface Crumb {

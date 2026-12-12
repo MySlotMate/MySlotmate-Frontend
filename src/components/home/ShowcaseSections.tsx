@@ -522,7 +522,7 @@ const ShowcaseSections = ({
   const featuredHref = featured.slug
     ? `/experience/${featured.slug}`
     : "/experiences";
-  const storyHref = story.slug ? `/host/${story.slug}` : "/hosts";
+  const storyHref = story.slug ? `/host/${story.slug}` : "/explore?type=hosts";
 
   const isFeaturedSaved = featuredSavedStatus?.saved ?? false;
 

@@ -240,7 +240,7 @@ const People = ({ currentHostId }: { currentHostId?: string | null }) => {
               </button>
               {isAtScrollEnd ? (
                 <Link
-                  href="/hosts"
+                  href="/explore?type=hosts"
                   className="flex h-12 items-center justify-center gap-2 rounded-full border border-[#652A91]/60 bg-white/[0.04] px-6 text-sm font-black text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white"
                   aria-label="See more hosts"
                 >
@@ -301,7 +301,7 @@ const People = ({ currentHostId }: { currentHostId?: string | null }) => {
 
         <div className="mt-5 md:hidden">
           <Link
-            href="/hosts"
+            href="/explore?type=hosts"
             className="text-sm font-extrabold text-[#D8B4FE] hover:text-[#0b6eb1]"
           >
             View All

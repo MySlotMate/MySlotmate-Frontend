@@ -174,7 +174,7 @@ const AllHosts = ({ currentHostId }: { currentHostId?: string | null }) => {
 
         <div className="mt-5 md:hidden">
           <Link
-            href="/hosts"
+            href="/explore?type=hosts"
             className="text-sm font-extrabold text-[#D8B4FE] hover:text-[#0b6eb1]"
           >
             View All

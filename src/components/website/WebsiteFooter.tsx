@@ -22,7 +22,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     title: "Quick links",
     links: [
       { href: "/support/policies", label: "Guidelines" },
-      { href: "/hosts", label: "Community" },
+      { href: "/explore?type=hosts", label: "Community" },
       { href: "/blogs", label: "Blogs & stories" },
       { href: "/support", label: "Safety" },
     ],

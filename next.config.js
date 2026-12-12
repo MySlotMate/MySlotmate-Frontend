@@ -17,6 +17,12 @@ const config = {
   },
   async redirects() {
     return [
+      // Hosts live in Explore's Hosts tab; there is no separate hosts page.
+      {
+        source: "/hosts",
+        destination: "/explore?type=hosts",
+        statusCode: 301,
+      },
       {
         source: "/docs/trust-and-safety/community-guidelines",
         destination: "/support/policies",

@@ -2,7 +2,6 @@
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BadgeCheck,
   ChevronDown,
   Search,
   SlidersHorizontal,
@@ -32,7 +31,7 @@ type Tab = "experiences" | "sessions" | "hosts";
 type When = "any" | "today" | "tomorrow" | "weekend";
 type Price = "any" | "free" | "under_500" | "500_1500" | "1500_plus";
 type Sort = "soonest" | "popular" | "newest";
-type HostFilter = "all" | "professional" | "community" | "verified";
+type HostFilter = "all" | "community" | "professional";
 
 const PAGE_SIZE = 12;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -299,13 +298,12 @@ export default function ExplorePage() {
     () =>
       (hosts ?? [])
         .filter((h) =>
+          // Same Community / Professional split as the admin's Host type.
           hostFilter === "professional"
             ? h.is_professional
             : hostFilter === "community"
-              ? h.is_community_champ
-              : hostFilter === "verified"
-                ? h.is_identity_verified
-                : true,
+              ? !h.is_professional
+              : true,
         )
         .filter((h) =>
           matches(q, [
@@ -443,9 +441,8 @@ export default function ExplorePage() {
               (
                 [
                   ["all", "All hosts"],
-                  ["professional", "Professionals"],
-                  ["community", "Community champs"],
-                  ["verified", "ID verified"],
+                  ["community", "Community hosts"],
+                  ["professional", "Professional hosts"],
                 ] as const
               ).map(([k, label]) => (
                 <Chip
@@ -453,7 +450,6 @@ export default function ExplorePage() {
                   active={hostFilter === k}
                   onClick={() => setHostFilter(k)}
                 >
-                  {k === "verified" && <BadgeCheck className="h-3.5 w-3.5" />}
                   {label}
                 </Chip>
               ))

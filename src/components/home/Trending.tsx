@@ -195,7 +195,7 @@ const Trending = () => {
       <div className="mx-auto w-full max-w-[1120px] py-14">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#121426]/90 px-3.5 py-2 text-[11px] font-extrabold tracking-[0.08em] text-[#4a8ab8] uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#121426]/90 px-3.5 py-2 text-[11px] font-extrabold tracking-[0.08em] text-[#C9A7FF] uppercase">
               <span className="inline-block h-2 w-2 rounded-full bg-current" />
               Trending
             </span>

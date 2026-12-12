@@ -87,7 +87,7 @@ export const PeopleCard = ({
       </div>
 
       <div className="space-y-1.5 px-5 pt-4 pb-6">
-        <p className="line-clamp-1 text-[10px] font-extrabold tracking-[0.09em] text-[#3f89c3] uppercase">
+        <p className="line-clamp-1 text-[10px] font-extrabold tracking-[0.09em] text-[#C9A7FF] uppercase">
           {headline}
         </p>
         <p className="line-clamp-1 text-2xl leading-tight font-bold tracking-[-0.03em] text-white">
@@ -216,7 +216,7 @@ const People = ({ currentHostId }: { currentHostId?: string | null }) => {
       <div className="mx-auto w-full max-w-[1120px] py-14">
         <div className="mb-14 flex items-end justify-between gap-4">
           <div>
-            {/* <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#121426]/90 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#4a8ab8]">
+            {/* <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#121426]/90 px-3.5 py-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#C9A7FF]">
               <span className="inline-block h-2 w-2 rounded-full bg-current" />
               Local Hosts
             </span> */}

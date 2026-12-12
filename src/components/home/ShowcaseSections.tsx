@@ -1001,7 +1001,7 @@ const ShowcaseSections = ({
                     <h3 className="font-[Outfit,sans-serif] text-2xl font-black tracking-tight text-white lg:text-3xl">
                       {featured.title}
                     </h3>
-                    <p className="mt-2 text-sm leading-relaxed text-[#5c84a5]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#A5A8C3]">
                       {featured.copy}
                     </p>
                   </div>
@@ -1069,7 +1069,7 @@ const ShowcaseSections = ({
                   <h2 className="mt-1 font-[Outfit,sans-serif] text-4xl font-black tracking-tight text-white sm:text-5xl">
                     Discover Experiences
                   </h2>
-                  <p className="mt-3 text-base leading-relaxed text-[#5c84a5]">
+                  <p className="mt-3 text-base leading-relaxed text-[#A5A8C3]">
                     Handpicked sessions designed for real-world connection. Book
                     in a few taps and experience something new.
                   </p>

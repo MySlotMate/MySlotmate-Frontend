@@ -169,7 +169,7 @@ const Hero: React.FC<HeroProps> = ({ filterBarRef }) => {
             <button
               onClick={handleListTime}
               suppressHydrationWarning
-              className="flex-1 rounded-lg border border-[#78bce759] bg-[#121426]/90 px-4 py-3 text-[13px] font-extrabold text-[#336f9b] shadow-[0_10px_24px_rgba(74,141,194,0.08)] transition hover:-translate-y-0.5 sm:min-w-[180px] sm:flex-none sm:px-6 sm:text-sm"
+              className="flex-1 rounded-lg border border-[#652A91]/60 bg-[#121426]/90 px-4 py-3 text-[13px] font-extrabold text-[#336f9b] shadow-[0_10px_24px_rgba(160,32,240,0.08)] transition hover:-translate-y-0.5 sm:min-w-[180px] sm:flex-none sm:px-6 sm:text-sm"
             >
               {hostStatus === "approved"
                 ? "Create Experience"

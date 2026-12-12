@@ -382,7 +382,7 @@ export const ExperienceCard = ({
         </Link>
 
         {/* Description */}
-        <p className="mt-1.5 line-clamp-2 min-h-[34px] text-[12px] leading-snug text-[#5c84a5]">
+        <p className="mt-1.5 line-clamp-2 min-h-[34px] text-[12px] leading-snug text-[#A5A8C3]">
           {description}
         </p>
 
@@ -411,7 +411,7 @@ export const ExperienceCard = ({
             {date ? (
               <div className="min-w-0">
                 <p className="text-[12px] font-bold text-white">{date.top}</p>
-                <p className="text-[11px] font-medium text-[#5c84a5]">
+                <p className="text-[11px] font-medium text-[#A5A8C3]">
                   {date.bottom}
                 </p>
               </div>
@@ -462,7 +462,7 @@ export const ExperienceCard = ({
             <span className="text-[15px] font-bold text-white">
               {priceAmount}
             </span>
-            <span className="text-[10px] font-medium text-[#5c84a5]">
+            <span className="text-[10px] font-medium text-[#A5A8C3]">
               {priceUnit}
             </span>
           </div>

@@ -503,14 +503,14 @@ export default function Navbar({ dark = false }: { dark?: boolean } = {}) {
               <Link
                 href="/#hosts"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#5d87a8] transition hover:text-[#D8B4FE]"
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
                 Hosts
               </Link>
               <Link
                 href="/#how-it-works"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#5d87a8] transition hover:text-[#D8B4FE]"
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
                 How it works
               </Link>
@@ -518,14 +518,14 @@ export default function Navbar({ dark = false }: { dark?: boolean } = {}) {
               <Link
                 href="/#community"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#5d87a8] transition hover:text-[#D8B4FE]"
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
                 Community
               </Link>
               <Link
                 href="/blogs"
                 onClick={() => setMobileOpen(false)}
-                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#5d87a8] transition hover:text-[#D8B4FE]"
+                className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
                 Blog
               </Link>

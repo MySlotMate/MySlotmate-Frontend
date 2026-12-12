@@ -192,10 +192,10 @@ export default function HostsPage() {
             {location && (
               <button
                 onClick={() => setFilterByLocation(!filterByLocation)}
-                className={`rounded-full border border-[#652A91]/60 px-4 py-2 text-[11px] font-extrabold tracking-[0.08em] uppercase shadow-[0_10px_24px_rgba(74,141,194,0.08)] transition-all ${
+                className={`rounded-full border border-[#652A91]/60 px-4 py-2 text-[11px] font-extrabold tracking-[0.08em] uppercase shadow-[0_10px_24px_rgba(160,32,240,0.08)] transition-all ${
                   filterByLocation
                     ? "bg-white/[0.04] text-[#D8B4FE]"
-                    : "bg-[#121426]/90 text-[#5a88ac] hover:bg-[#121426]"
+                    : "bg-[#121426]/90 text-[#A5A8C3] hover:bg-[#121426]"
                 }`}
               >
                 {filterByLocation ? location.city : "Show All Locations"}
@@ -210,10 +210,10 @@ export default function HostsPage() {
                   key={mood}
                   type="button"
                   onClick={() => setMoodFilter(mood)}
-                  className={`rounded-full border border-[#652A91]/60 px-4 py-2 text-[11px] font-extrabold tracking-[0.08em] uppercase shadow-[0_10px_24px_rgba(74,141,194,0.08)] transition-all ${
+                  className={`rounded-full border border-[#652A91]/60 px-4 py-2 text-[11px] font-extrabold tracking-[0.08em] uppercase shadow-[0_10px_24px_rgba(160,32,240,0.08)] transition-all ${
                     moodFilter === mood
                       ? "bg-white/[0.04] text-[#D8B4FE]"
-                      : "bg-[#121426]/90 text-[#5a88ac] hover:bg-[#121426]"
+                      : "bg-[#121426]/90 text-[#A5A8C3] hover:bg-[#121426]"
                   }`}
                 >
                   {getMoodDisplayLabel(mood)}

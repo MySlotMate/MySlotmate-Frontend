@@ -627,7 +627,7 @@ function PreviewCard({ form }: { form: FormData }) {
                 </>
               )}
             </h2>
-            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#5f7e9a]">
+            <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#A5A8C3]">
               Hosted by verified host
               <LuBadgeCheck
                 className="h-3.5 w-3.5 text-[#D8B4FE]"
@@ -743,7 +743,7 @@ function PreviewCard({ form }: { form: FormData }) {
         </div>
 
         {/* Footer Note */}
-        <div className="mt-2 flex items-center justify-center gap-1.5 text-[10px] text-[#5f7e9a]">
+        <div className="mt-2 flex items-center justify-center gap-1.5 text-[10px] text-[#A5A8C3]">
           <svg
             aria-hidden
             viewBox="0 0 24 24"

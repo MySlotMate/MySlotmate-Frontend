@@ -306,7 +306,7 @@ export default function MonthlyPassCard({
           <h3 className="font-outfit text-lg leading-none font-extrabold tracking-tight text-white">
             Monthly Pass
           </h3>
-          <p className="mt-1 text-[11px] text-[#5f7e9a]">
+          <p className="mt-1 text-[11px] text-[#A5A8C3]">
             One payment, a month of sessions
           </p>
         </div>
@@ -318,7 +318,7 @@ export default function MonthlyPassCard({
             <FiCheck className="h-4 w-4 text-green-300" />
             Active until {formatIST(pass.valid_until, "d MMM")}
           </p>
-          <p className="mb-4 text-sm text-[#5f7e9a]">
+          <p className="mb-4 text-sm text-[#A5A8C3]">
             {pass.sessions_included != null
               ? `${Math.max(0, pass.sessions_included - pass.sessions_used)} of ${pass.sessions_included} sessions left. `
               : "Unlimited sessions. "}
@@ -338,7 +338,7 @@ export default function MonthlyPassCard({
               type="button"
               disabled={refund.isPending}
               onClick={() => refund.mutate()}
-              className="mt-2 w-full text-xs text-[#5f7e9a] underline disabled:opacity-50"
+              className="mt-2 w-full text-xs text-[#A5A8C3] underline disabled:opacity-50"
             >
               Cancel pass and refund
             </button>
@@ -350,11 +350,11 @@ export default function MonthlyPassCard({
             {rupees(priceCents)}
           </p>
           {feeCents > 0 && (
-            <p className="mb-1 text-xs text-[#5f7e9a]">
+            <p className="mb-1 text-xs text-[#A5A8C3]">
               + {rupees(feeCents)} platform fee (incl. GST)
             </p>
           )}
-          <p className="mb-4 text-sm text-[#5f7e9a]">
+          <p className="mb-4 text-sm text-[#A5A8C3]">
             {coverage}
             {savingPct && savingPct > 0 ? ` · save ${savingPct}%` : ""}
           </p>
@@ -366,7 +366,7 @@ export default function MonthlyPassCard({
 
           {confirming ? (
             <div className="rounded-2xl border border-white/10 bg-[#121426] p-3">
-              <p className="mb-3 text-sm text-[#5f7e9a]">
+              <p className="mb-3 text-sm text-[#A5A8C3]">
                 {feeCents > 0 &&
                   `${rupees(priceCents)} + ${rupees(feeCents)} platform fee (incl. GST) = ${rupees(payCents)}. `}
                 {walletBalance >= payCents

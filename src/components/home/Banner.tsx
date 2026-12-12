@@ -22,7 +22,7 @@ const Banner = () => {
         </div>
 
         <div className="space-y-4 md:pr-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[11px] font-extrabold tracking-[0.08em] text-[#4a8ab8] uppercase">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-2 text-[11px] font-extrabold tracking-[0.08em] text-[#C9A7FF] uppercase">
             Featured Experience
           </span>
           <h3 className="font-[Outfit,sans-serif] text-3xl font-bold tracking-[-0.04em] text-white sm:text-4xl">

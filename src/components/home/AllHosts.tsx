@@ -57,7 +57,7 @@ const HostCard = ({
       </div>
 
       <div className="space-y-1.5 px-5 pt-5 pb-6">
-        <p className="line-clamp-1 text-[10px] font-extrabold tracking-[0.09em] text-[#3f89c3] uppercase">
+        <p className="line-clamp-1 text-[10px] font-extrabold tracking-[0.09em] text-[#C9A7FF] uppercase">
           {city}
         </p>
         {/* Adjusted from text-4xl to text-2xl for better fit */}
@@ -68,7 +68,7 @@ const HostCard = ({
           Find experiences, connect, and spend meaningful time.
         </p>
         <div className="pt-2">
-          <span className="text-[11px] font-bold tracking-[0.08em] text-[#4b94c8] uppercase">
+          <span className="text-[11px] font-bold tracking-[0.08em] text-[#C9A7FF] uppercase">
             Rating {rating}
           </span>
         </div>
@@ -105,7 +105,7 @@ const AllHosts = ({ currentHostId }: { currentHostId?: string | null }) => {
       <div className="mx-auto w-full max-w-[1120px] py-14">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#121426]/90 px-3.5 py-2 text-[11px] font-extrabold tracking-[0.08em] text-[#4a8ab8] uppercase">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#121426]/90 px-3.5 py-2 text-[11px] font-extrabold tracking-[0.08em] text-[#C9A7FF] uppercase">
               <span className="inline-block h-2 w-2 rounded-full bg-current" />
               Community
             </span>

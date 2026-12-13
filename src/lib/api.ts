@@ -2042,6 +2042,8 @@ export interface CreateBookingPayload {
   coupon_code?: string;
   /** Ad tags of the link the guest arrived from (src/lib/utm.ts). */
   utm?: Utm;
+  /** Code of the promoter link the guest last opened (lib/promoter). */
+  promoter_ref?: string;
 }
 
 /**
@@ -3288,4 +3290,127 @@ export async function downloadHostStatement(month: string) {
 /** GET /billing/host-commission: the signed-in host's Boost commission invoices and credit notes. */
 export function getHostCommissionDocuments() {
   return apiFetch<FeeDocumentDTO[]>("/billing/host-commission");
+}
+
+// ─── Promoter links (Phase 1) ────────────────────────────────────────────────
+// The host gives a promoter a link (/r/CODE) and a matching code; bookings
+// from either save the commission the host owes. The host pays outside the
+// site and marks it paid. Off on the server until PROMOTERS_ENABLED.
+
+export type PromoterCommissionKind = "percent" | "flat";
+export type PromoterCommissionStatus =
+  | "pending"
+  | "earned"
+  | "cancelled"
+  | "paid";
+
+export interface PromoterDTO {
+  id: string;
+  host_id: string;
+  host_name: string;
+  host_slug: string;
+  user_id: string;
+  user_name: string;
+  event_id?: string | null;
+  event_title?: string | null;
+  event_slug?: string | null;
+  code: string;
+  commission_kind: PromoterCommissionKind;
+  /** Percent (1–50), or paise per ticket for flat. */
+  commission_value: number;
+  discount_percent: number;
+  is_active: boolean;
+  created_at: string;
+  clicks: number;
+  bookings: number;
+  tickets: number;
+  sales_cents: number;
+  pending_cents: number;
+  earned_cents: number;
+  paid_cents: number;
+}
+
+export interface PromoterBookingDTO {
+  booking_id: string;
+  promoter_id: string;
+  event_title: string;
+  occurrence_date?: string | null;
+  booked_at: string;
+  tickets: number;
+  source: "link" | "code";
+  basis_cents: number;
+  commission_cents: number;
+  status: PromoterCommissionStatus;
+  paid_at?: string | null;
+  paid_note?: string | null;
+}
+
+export interface PromoterReportDTO {
+  promoters: PromoterDTO[];
+  bookings: PromoterBookingDTO[];
+}
+
+export interface PromoterPayload {
+  user_phone?: string;
+  user_email?: string;
+  code?: string;
+  event_id?: string | null;
+  all_events?: boolean;
+  commission_kind?: PromoterCommissionKind;
+  commission_value?: number;
+  discount_percent?: number;
+  is_active?: boolean;
+}
+
+export interface PromoterTarget {
+  code: string;
+  event_slug?: string;
+  host_slug: string;
+}
+
+/** GET /promoters/resolve/{code} — where a link goes; counts a click. */
+export function resolvePromoterCode(code: string) {
+  return apiFetch<PromoterTarget>(
+    `/promoters/resolve/${encodeURIComponent(code)}`,
+  );
+}
+
+export function listMyPromoters() {
+  return apiFetch<PromoterDTO[]>(`/hosts/me/promoters`);
+}
+
+export function createPromoter(body: PromoterPayload) {
+  return apiFetch<PromoterDTO>(`/hosts/me/promoters`, {
+    method: "POST",
+    data: body,
+  });
+}
+
+export function updatePromoter(id: string, body: PromoterPayload) {
+  return apiFetch<PromoterDTO>(`/hosts/me/promoters/${id}`, {
+    method: "PATCH",
+    data: body,
+  });
+}
+
+export function getPromoterReport(
+  params: { promoter_id?: string; from?: string; to?: string } = {},
+) {
+  return apiFetch<PromoterReportDTO>(`/hosts/me/promoters/report`, { params });
+}
+
+export function markPromoterPaid(
+  id: string,
+  booking_ids: string[],
+  note: string,
+) {
+  return apiFetch<{ marked: number }>(`/hosts/me/promoters/${id}/mark-paid`, {
+    method: "POST",
+    data: { booking_ids, note },
+  });
+}
+
+/** GET /me/promoter-links — the signed-in user's own promoter links. */
+export function getMyPromoterLinks() {
+  return apiFetch<PromoterReportDTO>(`/me/promoter-links`);
 }

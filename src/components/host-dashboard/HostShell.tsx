@@ -28,6 +28,7 @@ import {
   Shield,
   Ticket,
   TrendingUp,
+  Megaphone,
   UserRound,
   Users,
   Wallet,
@@ -46,6 +47,7 @@ import { useIdToken } from "~/hooks/useIdToken";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { clearStoredAuth, setStoredHostId } from "~/lib/auth-storage";
 import { BOOST_ENABLED } from "~/lib/boost";
+import { PROMOTERS_ENABLED } from "~/lib/promoter";
 import { BOOST_PLAN_ENABLED } from "~/lib/boostPlan";
 import { WalletDisplay } from "../wallet";
 
@@ -112,6 +114,12 @@ const PROMOTE: NavItem = {
   label: "Promote",
   href: `${BASE}/promote`,
   icon: TrendingUp,
+};
+/** Promoters: links and codes for people who bring bookings. */
+const PROMOTERS: NavItem = {
+  label: "Promoters",
+  href: `${BASE}/promoters`,
+  icon: Megaphone,
 };
 /** Premium Hosts: the program that unlocks Boost (paid-budget Boost only). */
 const PREMIUM: NavItem = {
@@ -240,6 +248,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
       items: [
         EARNINGS,
         ...(BOOST_ENABLED || BOOST_PLAN_ENABLED ? [PROMOTE] : []),
+        ...(PROMOTERS_ENABLED ? [PROMOTERS] : []),
         ...(BOOST_PLAN_ENABLED ? [PREMIUM] : []),
         ...(hasCoHosting ? [CO_HOSTS] : []),
         PROFILE,

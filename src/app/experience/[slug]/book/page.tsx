@@ -59,6 +59,7 @@ import BookingShell, {
   WHITE_PILL,
 } from "~/components/experience/BookingShell";
 import { toast } from "sonner";
+import { getRef } from "~/lib/promoter";
 import { getUtm } from "~/lib/utm";
 
 export const runtime = "edge";
@@ -807,6 +808,7 @@ function BookingContent({ eventId }: { eventId: string }) {
               : {}),
             ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
             utm: getUtm(),
+            promoter_ref: getRef(),
           });
 
           await confirmBooking.mutateAsync(bookingRes.data.id);

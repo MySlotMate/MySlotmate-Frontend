@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { captureRef } from "~/lib/promoter";
 import { captureUtm } from "~/lib/utm";
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -23,6 +24,8 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   // Read during the first render, before any page effect can rewrite the URL
   // (e.g. /explore's filter sync). On the server captureUtm is a no-op.
   useState(captureUtm);
+  // Same for a promoter link's ?ref= code.
+  useState(captureRef);
 
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

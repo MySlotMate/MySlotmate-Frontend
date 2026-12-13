@@ -25,6 +25,7 @@ import { BecomeHostModal } from "~/components/become-host";
 import SlotCard from "~/components/website/SlotCard";
 import PhotoAlbums from "~/components/profile/PhotoAlbums";
 import Milestones from "~/components/profile/Milestones";
+import { PromoterLinksCard } from "~/components/profile/PromoterLinks";
 import {
   CARD,
   EmptyCard,
@@ -525,6 +526,7 @@ export default function ProfilePage() {
                     <TagList tags={host!.expertise_tags} />
                   </div>
                 )}
+                <PromoterLinksCard />
                 <ProfileTabs tabs={tabs} active={tab} onChange={setTab} />
 
                 <div className="mt-5">

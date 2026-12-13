@@ -229,6 +229,43 @@ const CURRENT_GUIDE: GuideSection[] = [
     ],
   },
   {
+    id: "promoters",
+    title: "Promoters: people who bring you bookings",
+    summary:
+      "Give a friend, a college group lead or a community page their own link and code. See the bookings each one brings and what you owe them.",
+    where: {
+      label: "Promoters",
+      href: "/host-dashboard/promoters",
+    },
+    badge: "Pilot",
+    steps: [
+      {
+        title: "Add a promoter",
+        body: "Enter their Myslotmate phone or email (they need an account), pick all your events or one, and set the commission: a percentage of the ticket (1–50%) or a fixed amount per ticket (₹1–₹5,000). Choose their code, for example RIYA. You can also give guests up to 50% off on it.",
+      },
+      {
+        title: "They share it",
+        body: "Their link is myslotmate.com/r/CODE. It opens your event, or your profile if they cover all your events. Guests who didn't open the link can type the code at checkout instead.",
+      },
+      {
+        title: "Bookings are credited",
+        body: "A code typed at checkout wins. Otherwise the latest link the guest opened in the last 30 days gets the credit. One promoter per booking.",
+      },
+      {
+        title: "Pay them and mark it paid",
+        body: "Commission is earned 48 hours after the session. Pay your promoter yourself (UPI, cash), then tick the earned bookings and mark them paid with a note. They see it as paid too.",
+      },
+    ],
+    tips: [
+      "Commission is on the ticket price after any discount, never the guest fee or taxes, and never more than you earn on the booking.",
+      "A cancelled or refunded booking cancels its commission.",
+      "Changing a promoter's rate only affects new bookings.",
+      "No commission on a promoter's own bookings, or on yours or a co-host's.",
+      "A promoter's code doesn't unlock a private event. Share the passkey separately.",
+      "Many hosts start at 10%. Turn a promoter off any time; their code stops working too.",
+    ],
+  },
+  {
     id: "documents",
     title: "Statements and invoices",
     summary: "Download your monthly statement and Boost invoices any time.",

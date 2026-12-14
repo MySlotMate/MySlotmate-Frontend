@@ -6,7 +6,6 @@ import { ChevronRight, Copy, Megaphone, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { getMyPromoterLinks } from "~/lib/api";
 import {
-  PROMOTERS_ENABLED,
   STATUS_LABEL,
   STATUS_TONE,
   commissionLabel,
@@ -19,7 +18,7 @@ export function useMyPromoterLinks(enabled = true) {
   return useQuery({
     queryKey: ["promoter-links"],
     queryFn: () => getMyPromoterLinks().then((r) => r.data),
-    enabled: PROMOTERS_ENABLED && enabled,
+    enabled,
     retry: false,
   });
 }

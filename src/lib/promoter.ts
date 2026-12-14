@@ -1,11 +1,4 @@
-import { env } from "~/env";
 import type { PromoterCommissionStatus } from "~/lib/api";
-
-/** Promoters page and Profile links. Unset: on in development, off in production. */
-export const PROMOTERS_ENABLED =
-  env.NEXT_PUBLIC_ENABLE_PROMOTERS === "true" ||
-  (env.NEXT_PUBLIC_ENABLE_PROMOTERS === undefined &&
-    process.env.NODE_ENV !== "production");
 
 export const STATUS_LABEL: Record<PromoterCommissionStatus, string> = {
   pending: "Pending",

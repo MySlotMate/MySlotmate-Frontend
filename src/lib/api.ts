@@ -3295,7 +3295,7 @@ export function getHostCommissionDocuments() {
 // ─── Promoter links (Phase 1) ────────────────────────────────────────────────
 // The host gives a promoter a link (/r/CODE) and a matching code; bookings
 // from either save the commission the host owes. The host pays outside the
-// site and marks it paid. Off on the server until PROMOTERS_ENABLED.
+// site and marks it paid. The admin turns it on per host (platform setting "promoters").
 
 export type PromoterCommissionKind = "percent" | "flat";
 export type PromoterCommissionStatus =
@@ -3373,6 +3373,11 @@ export function resolvePromoterCode(code: string) {
   return apiFetch<PromoterTarget>(
     `/promoters/resolve/${encodeURIComponent(code)}`,
   );
+}
+
+/** GET /hosts/me/promoters-access — whether the admin opened Promoters to this host. */
+export function getPromotersAccess() {
+  return apiFetch<{ enabled: boolean }>(`/hosts/me/promoters-access`);
 }
 
 export function listMyPromoters() {

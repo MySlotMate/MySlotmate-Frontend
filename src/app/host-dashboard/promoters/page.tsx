@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Check, Copy, Megaphone, Plus, X } from "lucide-react";
 import { useEventsByHost } from "~/hooks/useApi";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
+import { usePromotersAccess } from "~/hooks/usePromotersAccess";
 import {
   createPromoter,
   getPromoterReport,
@@ -24,7 +25,6 @@ import {
   type PromoterDTO,
 } from "~/lib/api";
 import {
-  PROMOTERS_ENABLED,
   STATUS_LABEL,
   STATUS_TONE,
   commissionLabel,
@@ -411,6 +411,7 @@ function PromoterRow({ p }: { p: PromoterDTO }) {
 
 export default function PromotersPage() {
   const [adding, setAdding] = useState(false);
+  const { data: access, isLoading: checking } = usePromotersAccess();
   const {
     data: promoters = [],
     isLoading,
@@ -418,7 +419,7 @@ export default function PromotersPage() {
   } = useQuery({
     queryKey: ["promoters"],
     queryFn: () => listMyPromoters().then((r) => r.data),
-    enabled: PROMOTERS_ENABLED,
+    enabled: access === true,
     retry: false,
   });
   const owed = useMemo(
@@ -426,10 +427,12 @@ export default function PromotersPage() {
     [promoters],
   );
 
-  if (!PROMOTERS_ENABLED)
+  if (checking) return <div className="min-h-screen bg-[#080914]" />;
+  if (!access)
     return (
       <main className="min-h-screen bg-[#080914] px-4 py-10 text-center text-sm text-[#777B98]">
-        Promoters isn&apos;t open yet.
+        Promoters isn&apos;t open for your account yet. Ask our team to add you
+        to the pilot.
       </main>
     );
 

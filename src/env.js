@@ -30,7 +30,6 @@ export const env = createEnv({
     // Marketing Boost and weekly (50% early) payouts. Unset: on in
     // development, off in production until the backend serves them.
     NEXT_PUBLIC_ENABLE_BOOST: z.enum(["true", "false"]).optional(),
-    NEXT_PUBLIC_ENABLE_PROMOTERS: z.enum(["true", "false"]).optional(),
     NEXT_PUBLIC_ENABLE_WEEKLY_PAYOUTS: z.enum(["true", "false"]).optional(),
     // Boost with a paid ad budget for Premium hosts (PRD: Premium Hosts and
     // paid Boost marketing). Unset: on in development, off in production.
@@ -60,7 +59,6 @@ export const env = createEnv({
     NEXT_PUBLIC_REQUIRE_TAX_PROFILE:
       process.env.NEXT_PUBLIC_REQUIRE_TAX_PROFILE,
     NEXT_PUBLIC_ENABLE_BOOST: process.env.NEXT_PUBLIC_ENABLE_BOOST,
-    NEXT_PUBLIC_ENABLE_PROMOTERS: process.env.NEXT_PUBLIC_ENABLE_PROMOTERS,
     NEXT_PUBLIC_ENABLE_WEEKLY_PAYOUTS:
       process.env.NEXT_PUBLIC_ENABLE_WEEKLY_PAYOUTS,
     NEXT_PUBLIC_ENABLE_BOOST_PLAN: process.env.NEXT_PUBLIC_ENABLE_BOOST_PLAN,

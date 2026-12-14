@@ -47,7 +47,7 @@ import { useIdToken } from "~/hooks/useIdToken";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { clearStoredAuth, setStoredHostId } from "~/lib/auth-storage";
 import { BOOST_ENABLED } from "~/lib/boost";
-import { PROMOTERS_ENABLED } from "~/lib/promoter";
+import { usePromotersAccess } from "~/hooks/usePromotersAccess";
 import { BOOST_PLAN_ENABLED } from "~/lib/boostPlan";
 import { WalletDisplay } from "../wallet";
 
@@ -198,6 +198,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
   const unread =
     attention?.find((a) => a.type === "unread_message")?.count ?? 0;
   const { data: pendingRequests = 0 } = useHostPendingJoinRequestCount(idToken);
+  const { data: promotersOn = false } = usePromotersAccess(Boolean(hostId));
 
   // Close the sheet whenever the route changes.
   useEffect(() => setMenuOpen(false), [path]);
@@ -248,7 +249,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
       items: [
         EARNINGS,
         ...(BOOST_ENABLED || BOOST_PLAN_ENABLED ? [PROMOTE] : []),
-        ...(PROMOTERS_ENABLED ? [PROMOTERS] : []),
+        ...(promotersOn ? [PROMOTERS] : []),
         ...(BOOST_PLAN_ENABLED ? [PREMIUM] : []),
         ...(hasCoHosting ? [CO_HOSTS] : []),
         PROFILE,

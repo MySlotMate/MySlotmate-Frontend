@@ -330,8 +330,6 @@ function BookingContent({ eventId }: { eventId: string }) {
     amount_cents?: number;
     percentage?: number;
   }>("booking_fee");
-  const feeIsPercentage = bookingFee?.type === "percentage";
-  const feePercentage = bookingFee?.percentage ?? 0;
   // A discount code comes off the tickets first (floored, like the server);
   // the platform fee is then charged on the discounted tickets.
   const discountCents =
@@ -976,10 +974,8 @@ function BookingContent({ eventId }: { eventId: string }) {
       {platformFeeCents > 0 && (
         <div className="flex justify-between text-white/60">
           <span>
-            Platform fee
-            {feeIsPercentage
-              ? ` (${feePercentage}%, incl. GST)`
-              : " (incl. GST)"}
+            {/* No rate shown: guests see the amount, not the fee percentage. */}
+            Platform fee (incl. GST)
           </span>
           <span className="text-white">{formatRupees(platformFeeCents)}</span>
         </div>

@@ -878,9 +878,13 @@ export default function EditEventPage({
         sessionWindows:
           event.session_windows && event.session_windows.length > 0
             ? event.session_windows.map((w) => ({
-                date: w.date,
+                date: w.date ?? "",
                 start: w.start,
                 end: w.end,
+                // Weekly windows: keep the day, or the form shows "Pick a day".
+                ...(w.weekday !== undefined && w.weekday !== null
+                  ? { weekday: w.weekday }
+                  : {}),
               }))
             : [{ date: "", start: "", end: "" }],
         breakMinutes: event.break_minutes ?? 0,

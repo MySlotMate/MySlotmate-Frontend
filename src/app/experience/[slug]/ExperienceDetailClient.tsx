@@ -36,7 +36,7 @@ import {
   FiHeart,
   FiMapPin,
   FiNavigation,
-  FiShare,
+  FiShare2,
   FiShield,
   FiStar,
   FiUsers,
@@ -165,10 +165,11 @@ function Hero({
       <button
         type="button"
         onClick={onShare}
-        aria-label="Copy link"
+        aria-label="Share experience"
+        title="Share"
         className={`absolute right-4 bottom-4 ${iconBtn}`}
       >
-        <FiShare className="h-4 w-4" />
+        <FiShare2 className="h-4 w-4" />
       </button>
     </div>
   );
@@ -668,8 +669,18 @@ export default function ExperienceDetailClient({
   };
 
   const handleShare = async () => {
+    const url = window.location.href;
+    // Phones open their share sheet (WhatsApp, Instagram…); desktops copy.
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: event?.title ?? "Myslotmate", url });
+      } catch {
+        // Closing the share sheet is not an error.
+      }
+      return;
+    }
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(url);
       toast.success("Link copied to clipboard!");
     } catch {
       toast.error("Failed to copy link");

@@ -18,11 +18,7 @@ import {
   TimePill,
   WeekdayPill,
 } from "~/components/host-dashboard/DateTimePills";
-import {
-  Chip,
-  DURATION_OPTIONS,
-  Segmented,
-} from "~/components/host-dashboard/EventFormKit";
+import { Chip, Segmented } from "~/components/host-dashboard/EventFormKit";
 
 /**
  * Availability editor for one-on-one experiences.
@@ -40,6 +36,11 @@ import {
 
 const BREAK_OPTIONS = [0, 5, 10, 15, 30];
 
+// Quick picks only: the host can type any length (1 min to 24 h) — how long a
+// session runs is the host's call.
+const SESSION_LENGTH_OPTIONS = [10, 15, 20, 30, 45, 60, 90, 120];
+const MAX_SESSION_MINUTES = 24 * 60;
+
 const formatDayLabel = (date: string) => {
   try {
     return format(parseISO(date), "EEE d MMM");
@@ -48,8 +49,13 @@ const formatDayLabel = (date: string) => {
   }
 };
 
-const shortLength = (mins: number) =>
-  mins >= 60 ? `${mins / 60}h` : `${mins}m`;
+/** 45 → "45m", 60 → "1h", 75 → "1h 15m". */
+const shortLength = (mins: number) => {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+};
 
 /** "14:00" → "2:00 PM", to match the pickers. */
 const time12 = (v: string) => {
@@ -185,7 +191,7 @@ export default function SessionWindowsEditor({
 
       <Step label="Each session lasts">
         <div className="flex flex-wrap gap-2">
-          {DURATION_OPTIONS.map((mins) => (
+          {SESSION_LENGTH_OPTIONS.map((mins) => (
             <Chip
               key={mins}
               active={durationMinutes === mins}
@@ -194,6 +200,29 @@ export default function SessionWindowsEditor({
               {shortLength(mins)}
             </Chip>
           ))}
+          <label className="flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.05] px-3 py-1.5 text-sm text-white/70">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={MAX_SESSION_MINUTES}
+              aria-label="Session length in minutes"
+              placeholder="Other"
+              value={
+                SESSION_LENGTH_OPTIONS.includes(durationMinutes)
+                  ? ""
+                  : durationMinutes
+              }
+              onChange={(e) => {
+                const n = Math.round(Number(e.target.value));
+                if (Number.isFinite(n) && n >= 1) {
+                  onDurationMinutesChange(Math.min(n, MAX_SESSION_MINUTES));
+                }
+              }}
+              className="w-14 bg-transparent text-right text-white outline-none placeholder:text-white/40"
+            />
+            min
+          </label>
         </div>
       </Step>
 

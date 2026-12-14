@@ -14,14 +14,18 @@ export default function EventFaq({
 }: {
   event: Pick<
     EventDTO,
-    "is_free" | "is_online" | "location" | "cancellation_policy"
+    | "is_free"
+    | "is_online"
+    | "location"
+    | "cancellation_policy"
+    | "terms_and_conditions"
   >;
   /** "session" for one-on-one listings, as the rest of the page says. */
   noun: "experience" | "session";
   /** A guest booking fee is added to the prices shown, at checkout. */
   feeAdded: boolean;
 }) {
-  const faqs: { q: string; a: string }[] = [
+  const faqs: { q: string; a: string; terms?: boolean }[] = [
     {
       q: "What is the cancellation policy?",
       a: cancellationCopy(event.cancellation_policy, noun),
@@ -54,6 +58,17 @@ export default function EventFaq({
             ? `At ${event.location.trim()}. The map above shows the spot.`
             : "The host shares the exact place with booked guests.",
         },
+    // The host's own terms, when they added any (the same text printed on the
+    // ticket). Kept out of the search FAQ data below: it's rules, not an answer.
+    ...(event.terms_and_conditions?.trim()
+      ? [
+          {
+            q: "Terms & conditions",
+            a: event.terms_and_conditions.trim(),
+            terms: true,
+          },
+        ]
+      : []),
     {
       q: "I have another question. Who do I ask?",
       a: `Write to us at ${SUPPORT_EMAIL} and we'll get you an answer before you book.`,
@@ -77,7 +92,9 @@ export default function EventFaq({
                 +
               </span>
             </summary>
-            <p className="mt-2 text-sm leading-6 text-white/65">{f.a}</p>
+            <p className="mt-2 text-sm leading-6 whitespace-pre-line text-white/65">
+              {f.a}
+            </p>
           </details>
         ))}
       </div>
@@ -87,11 +104,13 @@ export default function EventFaq({
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "FAQPage",
-            mainEntity: faqs.map((f) => ({
-              "@type": "Question",
-              name: f.q,
-              acceptedAnswer: { "@type": "Answer", text: f.a },
-            })),
+            mainEntity: faqs
+              .filter((f) => !f.terms)
+              .map((f) => ({
+                "@type": "Question",
+                name: f.q,
+                acceptedAnswer: { "@type": "Answer", text: f.a },
+              })),
           }).replace(/</g, "\\u003c"),
         }}
       />

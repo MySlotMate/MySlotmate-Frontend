@@ -9,6 +9,7 @@ import { Home } from "~/components";
 import { SharedEventsCard } from "~/components/host-dashboard";
 import HostApplyFlow from "~/components/become-host/HostApplyFlow";
 import { FiCheck, FiShield, FiUsers } from "react-icons/fi";
+import { BadgeCheck, Hourglass, SearchCheck } from "lucide-react";
 import { useApplicationStatus } from "~/hooks/useApi";
 
 /**
@@ -60,7 +61,7 @@ export default function BecomeHostPage() {
           <div className="pointer-events-none absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-[#7038F5]/15 blur-[120px]" />
           <div className="relative z-10 w-full max-w-lg px-4">
             <div className="mb-8 text-center">
-              <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+              <h1 className="font-outfit text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                 Your application wasn&apos;t approved
               </h1>
               <p className="mt-2.5 text-sm font-medium text-white/55">
@@ -114,28 +115,28 @@ export default function BecomeHostPage() {
     const status = applicationStatus.status!.application_status;
     const statusConfig = {
       pending: {
-        title: "Your Application is Under Review",
+        title: "Your application is under review",
         description:
-          "We've received your host application and our team is currently reviewing your profile. This typically takes 24-48 hours.",
-        icon: "⏳",
+          "We've received your host application and our team is reviewing your profile. This usually takes 24 to 48 hours. You can already host free events meanwhile.",
+        icon: <Hourglass className="h-7 w-7 text-amber-300" />,
         bgColor: "bg-amber-500/10",
         borderColor: "border-amber-500/30",
         badgeColor: "bg-amber-500/15 text-amber-300",
       },
       under_review: {
-        title: "Your Application is Under Review",
+        title: "Your application is under review",
         description:
-          "We're carefully reviewing your profile to ensure the best experience for our community. We'll notify you soon with a decision.",
-        icon: "🔍",
+          "We're checking your profile so guests get the best experience. We'll let you know as soon as there's a decision.",
+        icon: <SearchCheck className="h-7 w-7 text-[#D8B4FE]" />,
         bgColor: "bg-[#9B30FF]/10",
         borderColor: "border-[#9B30FF]/30",
         badgeColor: "bg-[#9B30FF]/20 text-[#D8B4FE]",
       },
       approved: {
-        title: "🎉 You're Approved!",
+        title: "You're approved",
         description:
-          "Congratulations! You've been approved as a host. You can now create and post your first experience. Start hosting amazing moments!",
-        icon: "✅",
+          "You're a verified host now. Sell tickets, get paid to your bank and run everything from your host dashboard.",
+        icon: <BadgeCheck className="h-7 w-7 text-emerald-300" />,
         bgColor: "bg-emerald-500/10",
         borderColor: "border-emerald-500/30",
         badgeColor: "bg-emerald-500/15 text-emerald-300",
@@ -153,13 +154,13 @@ export default function BecomeHostPage() {
           <div className="pointer-events-none absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-[#7038F5]/15 blur-[120px]" />
 
           <div className="relative z-10 w-full max-w-lg px-4">
-            <div className="animate-in fade-in zoom-in-95 slide-in-from-bottom-8 duration-1000 ease-out">
+            <div className="animate-in fade-in duration-500">
               {/* Header Section */}
               <div className="mb-8 text-center">
-                <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-[#131328] shadow-xl ring-1 ring-white/10 transition-transform hover:scale-105">
-                  <span className="text-3xl">{config.icon}</span>
+                <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-[#131328] ring-1 ring-white/10">
+                  {config.icon}
                 </div>
-                <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
+                <h1 className="font-outfit text-2xl font-semibold tracking-tight text-white sm:text-3xl">
                   {config.title}
                 </h1>
                 <p className="mt-2.5 text-sm font-medium text-white/55">
@@ -179,15 +180,15 @@ export default function BecomeHostPage() {
                   {/* Step 1: Submitted */}
                   <div className="relative flex gap-6">
                     <div className="absolute top-10 bottom-[-32px] left-[15px] w-[1px] bg-gradient-to-b from-green-500/40 to-white/10" />
-                    <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/100 text-white shadow-lg shadow-green-100">
+                    <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/100 text-white ">
                       <FiCheck className="h-4 w-4" />
                     </div>
                     <div className="pt-0.5">
                       <h4 className="text-sm font-bold text-white">
-                        Application Received
+                        Application received
                       </h4>
                       <p className="mt-1 text-xs font-medium text-white/45">
-                        Successfully logged for verification.
+                        We have your answers.
                       </p>
                     </div>
                   </div>
@@ -211,18 +212,18 @@ export default function BecomeHostPage() {
                     <div className="pt-0.5">
                       <div className="flex items-center gap-2">
                         <h4 className="text-sm font-bold text-white">
-                          Internal Review
+                          Team review
                         </h4>
                         {status !== "approved" && (
-                          <span className="rounded-full bg-[#9B30FF]/15 px-2 py-0.5 text-[9px] font-black tracking-widest text-[#D8B4FE] uppercase ring-1 ring-[#9B30FF]/20">
-                            Active
+                          <span className="rounded-full bg-[#9B30FF]/15 px-2 py-0.5 text-[11px] font-semibold text-[#D8B4FE] ring-1 ring-[#9B30FF]/20">
+                            In progress
                           </span>
                         )}
                       </div>
                       <p className="mt-1 text-xs font-medium text-white/45">
                         {status === "approved"
-                          ? "Verified and approved by our team."
-                          : "Validating your identity & credentials."}
+                          ? "Checked and approved by our team."
+                          : "Checking your identity and details."}
                       </p>
                     </div>
                   </div>
@@ -246,14 +247,14 @@ export default function BecomeHostPage() {
                       <h4
                         className={`text-sm font-bold ${status === "approved" ? "text-white" : "text-white/30"}`}
                       >
-                        Host Access
+                        Verified host
                       </h4>
                       <p
                         className={`mt-1 text-xs font-medium ${status === "approved" ? "text-white/45" : "text-white/25"}`}
                       >
                         {status === "approved"
-                          ? "Full dashboard control unlocked."
-                          : "Awaiting final team confirmation."}
+                          ? "Ticket sales and payouts are unlocked."
+                          : "Unlocks ticket sales and payouts."}
                       </p>
                     </div>
                   </div>
@@ -262,14 +263,22 @@ export default function BecomeHostPage() {
                 {/* Refined CTA / Footer Section */}
                 <div className="mt-10 border-t border-white/10 pt-8">
                   {status === "approved" ? (
-                    <button
-                      onClick={() =>
-                        router.push("/host-dashboard/experiences/new")
-                      }
-                      className="group w-full rounded-2xl bg-gradient-to-r from-[#7038F5] to-[#B724EA] px-8 py-4 text-xs font-black text-white transition-all hover:brightness-110 active:scale-95"
-                    >
-                      CREATE YOUR FIRST EXPERIENCE
-                    </button>
+                    <div className="space-y-3">
+                      <button
+                        onClick={() => router.push("/host-dashboard")}
+                        className="w-full rounded-2xl bg-gradient-to-r from-[#7038F5] to-[#B724EA] px-8 py-4 text-sm font-semibold text-white transition-all hover:brightness-110 active:scale-95"
+                      >
+                        Go to host dashboard
+                      </button>
+                      <button
+                        onClick={() =>
+                          router.push("/host-dashboard/experiences/new")
+                        }
+                        className="w-full rounded-2xl border border-white/10 px-8 py-3.5 text-sm font-semibold text-white/85 transition hover:bg-white/[0.05]"
+                      >
+                        Create an event
+                      </button>
+                    </div>
                   ) : (
                     <div className="flex items-center justify-between rounded-2xl bg-[#121426] p-4 ring-1 ring-white/10">
                       <div className="flex items-center gap-3">
@@ -277,11 +286,11 @@ export default function BecomeHostPage() {
                           <FiUsers className="h-5 w-5 text-[#D8B4FE]" />
                         </div>
                         <div>
-                          <p className="text-[10px] leading-none font-black tracking-widest text-white/45 uppercase">
-                            Estimated
+                          <p className="text-xs leading-none text-white/45">
+                            Usually takes
                           </p>
-                          <p className="mt-1 text-xs font-bold text-white/80">
-                            24-48 Hours
+                          <p className="mt-1 text-sm font-semibold text-white/80">
+                            24 to 48 hours
                           </p>
                         </div>
                       </div>
@@ -289,9 +298,9 @@ export default function BecomeHostPage() {
                         onClick={() =>
                           window.open("mailto:support@myslotmate.com")
                         }
-                        className="text-xs font-black text-white/45 hover:text-white"
+                        className="text-sm font-semibold text-white/55 hover:text-white"
                       >
-                        HELP?
+                        Need help?
                       </button>
                     </div>
                   )}
@@ -302,9 +311,9 @@ export default function BecomeHostPage() {
               <div className="mt-12 text-center">
                 <button
                   onClick={() => router.push("/")}
-                  className="text-xs font-black tracking-[0.2em] text-white/45 uppercase transition hover:text-white"
+                  className="text-sm font-medium text-white/50 transition hover:text-white"
                 >
-                  Return to Home
+                  Back to home
                 </button>
               </div>
             </div>

@@ -521,7 +521,7 @@ const ShowcaseSections = ({
   const story = storyData[storyIndex] ?? storyData[0]!;
   const featuredHref = featured.slug
     ? `/experience/${featured.slug}`
-    : "/experiences";
+    : "/explore";
   const storyHref = story.slug ? `/host/${story.slug}` : "/explore?type=hosts";
 
   const isFeaturedSaved = featuredSavedStatus?.saved ?? false;
@@ -1087,7 +1087,7 @@ const ShowcaseSections = ({
                     </button>
                     {isCuratedAtScrollEnd ? (
                       <Link
-                        href="/experiences"
+                        href="/explore"
                         className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-6 text-sm font-black text-[#D8B4FE] transition-all hover:bg-[#A020F0] hover:text-white"
                         aria-label="See more experiences"
                       >
@@ -1123,7 +1123,7 @@ const ShowcaseSections = ({
 
               <div className="mt-5 md:hidden">
                 <Link
-                  href="/experiences"
+                  href="/explore"
                   className="text-sm font-extrabold text-[#D8B4FE] hover:text-[#0b6eb1]"
                 >
                   View All

@@ -455,7 +455,7 @@ export default function AccountSheet({
             )}
             {isAdmin && (
               <Row
-                href="/admin"
+                href="https://admin.myslotmate.com"
                 onClick={onClose}
                 icon={<ShieldCheck className={ICON} />}
                 label="Admin dashboard"

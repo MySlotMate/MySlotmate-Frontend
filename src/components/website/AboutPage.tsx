@@ -173,7 +173,7 @@ const AUDIENCES = [
     eyebrow: "Explorers",
     title: "Find something new, and the people behind it.",
     body: "Workshops, meetups, treks and one-on-one sessions near you. Make time for what matters.",
-    href: "/#discover",
+    href: "/explore",
     cta: "Explore what’s near you",
     hl: false,
   },
@@ -643,7 +643,7 @@ export default function AboutPage() {
               style={delay(0.3)}
             >
               <Link
-                href="/#discover"
+                href="/explore"
                 className={`font-outfit flex items-center rounded-full px-7 py-3.5 text-base font-semibold text-white shadow-[0_14px_36px_rgb(160_32_240/0.38)] ${GRADIENT}`}
               >
                 Find something to do

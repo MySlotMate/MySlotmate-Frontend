@@ -430,10 +430,31 @@ export default function PromotersPage() {
   if (checking) return <div className="min-h-screen bg-[#080914]" />;
   if (!access)
     return (
-      <main className="min-h-screen bg-[#080914] px-4 py-10 text-center text-sm text-[#777B98]">
-        Promoters isn&apos;t open for your account yet. Ask our team to add you
-        to the pilot.
-      </main>
+      <div className="min-h-screen bg-[#080914]">
+        <main className="mx-auto w-full max-w-[1000px] px-4 py-6 sm:px-6 md:py-10">
+          <h1 className="font-outfit text-[26px] leading-tight font-semibold tracking-[-0.01em] text-white sm:text-[32px]">
+            Promoters
+          </h1>
+          <div className="mt-6 flex flex-col items-center rounded-2xl border border-white/10 bg-[#121426] px-6 py-12 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#241333]">
+              <Megaphone className="h-5 w-5 text-[#D8B4FE]" />
+            </span>
+            <p className="mt-4 text-base font-semibold text-white">
+              Promoters isn&apos;t open for your account yet
+            </p>
+            <p className="mt-1 max-w-sm text-sm text-[#A5A8C3]">
+              We&apos;re trying it with a few hosts first. Ask our team to add
+              you to the pilot.
+            </p>
+            <Link
+              href="/support"
+              className="mt-5 rounded-full bg-[#A020F0] px-5 py-2 text-sm font-semibold text-white"
+            >
+              Contact us
+            </Link>
+          </div>
+        </main>
+      </div>
     );
 
   return (

@@ -11,7 +11,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
     title: "Discover",
     links: [
-      { href: "/experiences", label: "Explore events" },
+      { href: "/explore", label: "Explore events" },
       { href: "/about", label: "About us" },
       { href: "/become-host", label: "Become a host" },
       { href: "/host-with-us", label: "How hosting works" },

@@ -178,7 +178,7 @@ export const ExperienceCard = ({
 }: ExperienceCardProps) => {
   const [userId, setUserId] = useState<string | null>(null);
   const experienceRef = slug ?? id;
-  const href = experienceRef ? `/experience/${experienceRef}` : "/experiences";
+  const href = experienceRef ? `/experience/${experienceRef}` : "/explore";
   const effectiveDate = nextAvailableDate ?? time;
   const isShowingNext = !!nextAvailableDate && nextAvailableDate !== time;
   const dateLabel = formatEventDate(effectiveDate);

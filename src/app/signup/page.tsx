@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useAuthState } from "react-firebase-hooks/auth";
 import { auth } from "~/utils/firebase";
 import { useSignUp } from "~/hooks/useApi";
-import { Breadcrumb, Navbar } from "~/components";
+import { Breadcrumb } from "~/components";
+import WebsiteNav from "~/components/website/WebsiteNav";
 import { toast } from "sonner";
 import { FiPhone, FiUser, FiMail, FiArrowRight } from "react-icons/fi";
 import { setStoredUserId } from "~/lib/auth-storage";
@@ -137,7 +138,7 @@ export default function SignUpPage() {
         } catch (fetchErr) {
           console.error("Fetch error:", fetchErr);
         }
-        // Fallback: redirect and let Navbar handle it
+        // Fallback: redirect; the app picks the profile up on the next page
         toast.info("Welcome back!");
         done();
       } else {
@@ -151,7 +152,7 @@ export default function SignUpPage() {
   if (loadingAuth || !user) {
     return (
       <>
-        <Navbar />
+        <WebsiteNav />
         <main className="flex min-h-[calc(100vh-var(--navbar-height))] items-center justify-center bg-white/[0.04]">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-[#A020F0] border-t-transparent" />
         </main>
@@ -161,7 +162,7 @@ export default function SignUpPage() {
 
   return (
     <>
-      <Navbar />
+      <WebsiteNav />
       <main className="min-h-[calc(100vh-var(--navbar-height))] bg-[#080914]">
         <div className="site-x mx-auto w-full max-w-[1120px] py-6">
           <Breadcrumb

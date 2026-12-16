@@ -10,7 +10,7 @@ import { BecomeHostButton } from "~/components/become-host";
 import { useHydrated } from "~/hooks/useHydrated";
 
 const LINKS = [
-  { href: "/#discover", label: "Discover" },
+  { href: "/explore", label: "Discover" },
   { href: "/about", label: "About" },
   { href: "/host-with-us", label: "Host with us" },
   { href: "/blogs", label: "Stories" },

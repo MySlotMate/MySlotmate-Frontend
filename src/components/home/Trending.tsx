@@ -257,7 +257,7 @@ const Trending = () => {
 
         <div className="mt-5 md:hidden">
           <Link
-            href="/experiences"
+            href="/explore"
             className="text-sm font-extrabold text-[#D8B4FE] hover:text-[#0b6eb1]"
           >
             View All

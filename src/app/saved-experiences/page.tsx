@@ -9,7 +9,7 @@ import {
 } from "~/hooks/useApi";
 import { type EventDTO } from "~/lib/api";
 import { eventPriceLabel } from "~/lib/price";
-import * as components from "~/components";
+import WebsiteNav from "~/components/website/WebsiteNav";
 import { FiBookmark, FiTrash2, FiMapPin, FiVideo } from "react-icons/fi";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "~/hooks/useApi";
@@ -79,9 +79,9 @@ export default function SavedExperiencesPage() {
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-[#241333] to-[#121426]">
-      <components.Navbar />
+      <WebsiteNav />
 
-      <div className="site-x mx-auto w-full max-w-[1120px] py-12 pt-28">
+      <div className="site-x mx-auto w-full max-w-[1120px] pt-6 pb-12 max-md:pb-28 sm:pt-10">
         <Breadcrumb
           items={[{ label: "Home", href: "/" }, { label: "Saved Experiences" }]}
           className="mb-8"
@@ -199,7 +199,7 @@ export default function SavedExperiencesPage() {
               later.
             </p>
             <Link
-              href="/experiences"
+              href="/explore"
               className="rounded-lg bg-[#A020F0] px-6 py-3 font-semibold text-white shadow-md transition hover:shadow-lg hover:brightness-110"
             >
               Explore Experiences

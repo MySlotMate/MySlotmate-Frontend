@@ -37,6 +37,18 @@ export default function AppSidebar() {
     return mounted && userId ? <HomeSidebar active="profile" /> : null;
   if (path === "/blogs" || path.startsWith("/blogs/"))
     return mounted && userId ? <HomeSidebar active="explore" /> : null;
+  // Help, legal and account pages: signed-in people keep the app's
+  // navigation; visitors get the website header from the page itself.
+  if (
+    path === "/wallet" ||
+    path === "/saved-experiences" ||
+    path === "/privacy" ||
+    path === "/delete-account" ||
+    path === "/host-guide" ||
+    path === "/support" ||
+    path.startsWith("/support/")
+  )
+    return mounted && userId ? <HomeSidebar active="profile" /> : null;
   // Booking has its own bottom action bar on mobile.
   if (/^\/experience\/[^/]+\/book$/.test(path))
     return <HomeSidebar active="explore" tabBar={false} />;

@@ -108,6 +108,7 @@ function AssistCardComponent({
 
 export default function SupportPage() {
   const [isTicketsOpen, setIsTicketsOpen] = useState(false);
+  const [openTicketId, setOpenTicketId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const { data: userTickets, isLoading: ticketsLoading } =
     useUserTickets(userId);
@@ -116,6 +117,10 @@ export default function SupportPage() {
     const id = localStorage.getItem("msm_user_id");
     if (id) {
       setUserId(id);
+    }
+    // "View tickets raised" after sending a request lands here with ?tickets=1.
+    if (new URLSearchParams(window.location.search).has("tickets")) {
+      setIsTicketsOpen(true);
     }
   }, []);
 
@@ -317,15 +322,49 @@ export default function SupportPage() {
                               <p className="text-xs text-[#A5A8C3]">
                                 {formatDate(ticket.created_at)}
                               </p>
-                              <Link
-                                href={`/support/tickets/${ticket.id}`}
+                              <button
+                                type="button"
+                                aria-expanded={openTicketId === ticket.id}
+                                onClick={() =>
+                                  setOpenTicketId((id) =>
+                                    id === ticket.id ? null : ticket.id,
+                                  )
+                                }
                                 className="mt-2 inline-flex items-center gap-1 rounded-lg bg-[#A020F0] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#8A1AD0]"
                               >
-                                View
-                                <FiArrowRight className="h-3 w-3" />
-                              </Link>
+                                {openTicketId === ticket.id ? "Hide" : "View"}
+                                <FiArrowRight
+                                  className={`h-3 w-3 transition ${openTicketId === ticket.id ? "rotate-90" : ""}`}
+                                />
+                              </button>
                             </div>
                           </div>
+                          {/* The conversation opens in place; there is no
+                              separate ticket page. */}
+                          {openTicketId === ticket.id && (
+                            <ul className="mt-4 space-y-2 border-t border-white/10 pt-4">
+                              {(ticket.messages ?? []).length === 0 ? (
+                                <li className="text-sm text-[#A5A8C3]">
+                                  No messages yet.
+                                </li>
+                              ) : (
+                                ticket.messages.map((m, i) => (
+                                  <li
+                                    key={i}
+                                    className="rounded-lg bg-white/[0.04] p-3"
+                                  >
+                                    <p className="text-xs text-[#A5A8C3] capitalize">
+                                      {m.sender === "user" ? "You" : m.sender}{" "}
+                                      · {formatDate(m.created_at)}
+                                    </p>
+                                    <p className="mt-1 text-sm whitespace-pre-line text-white/90">
+                                      {m.text}
+                                    </p>
+                                  </li>
+                                ))
+                              )}
+                            </ul>
+                          )}
                         </div>
                       </div>
                     );

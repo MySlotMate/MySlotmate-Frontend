@@ -290,7 +290,7 @@ export default function Navbar({ dark = false }: { dark?: boolean } = {}) {
             className={`hidden flex-1 items-center justify-center gap-8 text-[15px] font-medium text-[#A5A8C3] ${dark ? "" : "lg:flex"}`}
           >
             {[
-              ["/#discover", "Discover"],
+              ["/explore", "Discover"],
               ["/about", "About"],
               ["/host-with-us", "Host with us"],
               ["/blogs", "Stories"],
@@ -501,33 +501,33 @@ export default function Navbar({ dark = false }: { dark?: boolean } = {}) {
           <div className="flex-1 overflow-y-auto px-5 py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="mb-4 grid grid-cols-2 gap-2">
               <Link
-                href="/#hosts"
+                href="/explore?type=hosts"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
                 Hosts
               </Link>
               <Link
-                href="/#how-it-works"
+                href="/host-with-us"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
-                How it works
+                Host with us
               </Link>
 
               <Link
-                href="/#community"
+                href="/about"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
-                Community
+                About
               </Link>
               <Link
                 href="/blogs"
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-center text-sm font-bold text-[#A5A8C3] transition hover:text-[#D8B4FE]"
               >
-                Blog
+                Stories
               </Link>
             </div>
 

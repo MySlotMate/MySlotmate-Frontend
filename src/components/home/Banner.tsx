@@ -51,7 +51,7 @@ const Banner = () => {
           </div>
 
           <Link
-            href="/experiences"
+            href="/explore"
             className="inline-block rounded-full bg-[linear-gradient(135deg,#7B2FFF,#A020F0)] px-6 py-3 text-sm font-extrabold text-white shadow-[0_16px_32px_rgba(31,167,255,0.24)] transition hover:-translate-y-0.5"
           >
             Book This Experience

@@ -14,7 +14,8 @@ import {
   FiTrendingDown,
 } from "react-icons/fi";
 
-import * as components from "~/components";
+import WebsiteNav from "~/components/website/WebsiteNav";
+import GoogleLogin from "~/components/GoogleLogin";
 import Breadcrumb from "~/components/Breadcrumb";
 import TopUpModal from "~/components/wallet/TopUpModal";
 import {
@@ -106,7 +107,7 @@ function describePayment(p: PaymentDTO): TxnDisplay {
         icon: reversed ? (
           <FiRotateCcw className="text-[#A5A8C3]" size={18} />
         ) : (
-          <FiArrowUpRight className="text-rose-300" size={18} />
+          <FiArrowUpRight className="text-[#D8B4FE]" size={18} />
         ),
       };
     }
@@ -136,7 +137,7 @@ function describePayment(p: PaymentDTO): TxnDisplay {
           amountSigned: -p.amount_cents,
           statusLabel,
           statusTone,
-          icon: <FiCreditCard className="text-rose-300" size={18} />,
+          icon: <FiCreditCard className="text-[#D8B4FE]" size={18} />,
         };
       }
       if (p.status === "failed" || p.status === "reversed") {
@@ -169,7 +170,7 @@ function describePayment(p: PaymentDTO): TxnDisplay {
         amountSigned: noMovement ? 0 : -p.amount_cents,
         statusLabel,
         statusTone,
-        icon: <FiArrowUpRight className="text-rose-300" size={18} />,
+        icon: <FiArrowUpRight className="text-[#D8B4FE]" size={18} />,
       };
     default:
       return {
@@ -210,6 +211,7 @@ function StatusBadge({
 export default function WalletPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [showTopUp, setShowTopUp] = useState(false);
+  const [loginOpen, setLoginOpen] = useState(false);
   useEffect(() => {
     setUserId(localStorage.getItem("msm_user_id"));
   }, []);
@@ -229,6 +231,9 @@ export default function WalletPage() {
     for (const p of txnsForStats) {
       const d = describePayment(p);
       if (d.statusTone === "pending") pendingCount += 1;
+      // Only money that actually moved counts; unfinished or failed top-ups
+      // would otherwise inflate "Money in".
+      if (d.statusTone !== "success") continue;
       if (d.amountSigned > 0) inCents += d.amountSigned;
       if (d.amountSigned < 0) outCents += -d.amountSigned;
     }
@@ -238,8 +243,8 @@ export default function WalletPage() {
   if (!userId) {
     return (
       <main className="min-h-screen bg-[#080914]">
-        <components.Navbar />
-        <div className="site-x mx-auto w-full max-w-[1120px] pt-24 pb-10">
+        <WebsiteNav />
+        <div className="site-x mx-auto w-full max-w-[1120px] pt-6 pb-10 max-md:pb-28 sm:pt-10">
           <Breadcrumb
             items={[{ label: "Home", href: "/" }, { label: "Wallet" }]}
             className="mb-6"
@@ -248,13 +253,18 @@ export default function WalletPage() {
             <h1 className="mb-2 text-2xl font-bold">Wallet</h1>
             <p className="text-[#A5A8C3]">
               Please{" "}
-              <Link href="/login" className="text-rose-300 underline">
+              <button
+                type="button"
+                onClick={() => setLoginOpen(true)}
+                className="text-[#D8B4FE] underline"
+              >
                 log in
-              </Link>{" "}
+              </button>{" "}
               to see your wallet balance and transaction history.
             </p>
           </div>
         </div>
+        <GoogleLogin open={loginOpen} onClose={() => setLoginOpen(false)} />
       </main>
     );
   }
@@ -264,9 +274,9 @@ export default function WalletPage() {
 
   return (
     <main className="min-h-screen bg-[#080914]">
-      <components.Navbar />
+      <WebsiteNav />
 
-      <div className="site-x mx-auto w-full max-w-[1120px] pt-24 pb-8">
+      <div className="site-x mx-auto w-full max-w-[1120px] pt-6 pb-8 max-md:pb-28 sm:pt-10">
         <Breadcrumb
           items={[{ label: "Home", href: "/" }, { label: "Wallet" }]}
           className="mb-6"
@@ -282,7 +292,7 @@ export default function WalletPage() {
           </div>
           <Link
             href="/activities"
-            className="text-sm font-medium text-rose-300 hover:underline"
+            className="text-sm font-medium text-[#D8B4FE] hover:underline"
           >
             View my bookings →
           </Link>
@@ -290,17 +300,17 @@ export default function WalletPage() {
 
         <div className="grid gap-6 lg:grid-cols-3">
           {/* Balance card (spans 2 cols on desktop) */}
-          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-rose-500 via-pink-600 to-fuchsia-600 p-7 text-white shadow-lg lg:col-span-2">
+          <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#6D28D9] via-[#A020F0] to-[#C026D3] p-7 text-white shadow-lg lg:col-span-2">
             {/* Decorative blob */}
             <div className="pointer-events-none absolute -top-12 -right-12 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
             <div className="relative">
-              <p className="text-xs font-semibold tracking-widest text-rose-100/90 uppercase">
+              <p className="text-xs font-semibold tracking-widest text-white/80 uppercase">
                 Available balance
               </p>
               <p className="mt-2 text-5xl leading-none font-bold">
                 {balanceQuery.isLoading ? "…" : formatRupees(balanceCents)}
               </p>
-              <p className="mt-3 text-sm text-rose-100/80">
+              <p className="mt-3 text-sm text-white/75">
                 Use this credit to book any experience. Top up anytime.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
@@ -384,7 +394,7 @@ export default function WalletPage() {
                   d.amountSigned > 0
                     ? "text-green-300"
                     : d.amountSigned < 0
-                      ? "text-rose-300"
+                      ? "text-[#D8B4FE]"
                       : "text-[#777B98]";
                 const amountText =
                   d.amountSigned === 0

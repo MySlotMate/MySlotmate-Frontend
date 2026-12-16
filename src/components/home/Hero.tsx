@@ -126,7 +126,7 @@ const Hero: React.FC<HeroProps> = ({ filterBarRef }) => {
       });
       return;
     }
-    router.push("/experiences");
+    router.push("/explore");
   };
 
   const handleListTime = () => {

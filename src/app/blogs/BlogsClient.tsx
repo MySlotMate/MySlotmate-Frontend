@@ -1389,7 +1389,7 @@ export default function BlogsClient({
                             Find an event near you this week and write your own.
                           </p>
                           <Link
-                            href="/#discover"
+                            href="/explore"
                             className={`font-outfit relative mt-6 flex h-11 w-fit items-center rounded-full px-5 text-[15px] font-semibold text-white ${GRADIENT}`}
                           >
                             Explore events
@@ -1476,7 +1476,7 @@ export default function BlogsClient({
                 style={delay(0.15)}
               >
                 <Link
-                  href="/#discover"
+                  href="/explore"
                   className={`font-outfit flex h-12 items-center gap-1.5 rounded-full px-6 text-base font-semibold text-white ${GRADIENT}`}
                 >
                   Find something to show up to

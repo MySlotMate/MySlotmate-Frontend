@@ -17,6 +17,14 @@ const config = {
   },
   async redirects() {
     return [
+      // The old "Trending Now" browse page was replaced by Explore.
+      { source: "/experiences", destination: "/explore", statusCode: 301 },
+      // Staff use the separate Admin app; the old in-site admin is gone.
+      {
+        source: "/admin",
+        destination: "https://admin.myslotmate.com",
+        permanent: false,
+      },
       // Hosts live in Explore's Hosts tab; there is no separate hosts page.
       {
         source: "/hosts",

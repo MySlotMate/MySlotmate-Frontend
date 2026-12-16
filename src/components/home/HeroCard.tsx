@@ -23,7 +23,7 @@ const HeroCard = ({
   slug,
 }: CardProps) => {
   const ref = slug ?? id;
-  const href = ref ? `/experience/${ref}` : "/experiences";
+  const href = ref ? `/experience/${ref}` : "/explore";
 
   return (
     <Link

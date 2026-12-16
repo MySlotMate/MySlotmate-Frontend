@@ -105,7 +105,7 @@ export default function SupportSuccessModal({
             Go to Dashboard
           </Link>
           <Link
-            href="/support/tickets"
+            href="/support?tickets=1"
             onClick={onClose}
             className="block text-sm font-medium text-[#A5A8C3] transition hover:text-[#D8B4FE]"
           >

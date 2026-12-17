@@ -1552,7 +1552,11 @@ export default function CreateExperiencePage() {
       );
     } catch (err) {
       console.error("Failed to create experience:", err);
-      toast.error("Failed to create experience. Please try again.");
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to create experience. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
       setSubmitType(null);

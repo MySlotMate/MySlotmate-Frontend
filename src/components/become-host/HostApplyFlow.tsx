@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import { auth } from "~/utils/firebase";
 import { GoogleLogin } from "~/components";
+import AddContactForm from "~/components/AddContactForm";
 import { OTPVerificationModal } from "./OTPVerificationModal";
 import {
   useMyProfile,
@@ -813,6 +814,20 @@ export default function HostApplyFlow() {
               />
             </Field>
             <Field
+              label="Phone number"
+              hint={phone ? "We text a code here when you submit" : undefined}
+            >
+              {phone ? (
+                <input
+                  value={phone}
+                  readOnly
+                  className={`${INPUT} cursor-not-allowed opacity-70`}
+                />
+              ) : (
+                profile && <AddContactForm kind="phone" />
+              )}
+            </Field>
+            <Field
               label="Government ID"
               hint="Aadhaar, PAN, passport or driving licence"
               error={err("govId")}
@@ -1255,6 +1270,18 @@ export default function HostApplyFlow() {
                 />
               </>
             )}
+            {profile && !phone && (
+              <div className="rounded-2xl border border-[#652A91] bg-[#241333]/60 p-4">
+                <p className="mb-3 text-sm font-medium text-white">
+                  Add your phone number
+                </p>
+                <p className="mb-3 text-xs text-white/55">
+                  We need a phone number on your account to text you a code
+                  and finish your application.
+                </p>
+                <AddContactForm kind="phone" />
+              </div>
+            )}
             <p className="text-xs leading-relaxed text-white/45">
               By submitting, you confirm these details are true. We&apos;ll text
               a code to your phone to finish.
@@ -1278,7 +1305,9 @@ export default function HostApplyFlow() {
         <button
           type="button"
           onClick={isReview ? () => void startSubmit() : next}
-          disabled={submitting || sendOtp.isPending}
+          disabled={
+            submitting || sendOtp.isPending || (isReview && !phone)
+          }
           className="ml-auto rounded-full bg-[#A020F0] px-8 py-3 text-sm font-semibold text-white transition hover:bg-[#8A1AD0] disabled:opacity-50"
         >
           {isReview

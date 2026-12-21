@@ -45,6 +45,12 @@ export async function generateMetadata({
       title,
       description,
       alternates: { canonical: `/host/${slug}` },
+      twitter: {
+        card: "summary_large_image",
+        title: title,
+        description,
+        images: host.avatar_url ? [host.avatar_url] : ["/og-image.jpg"],
+      },
       openGraph: {
         title: `${title} | Myslotmate`,
         description,

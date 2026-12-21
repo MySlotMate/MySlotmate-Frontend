@@ -199,7 +199,7 @@ export default function RootLayout({
 
   return (
     <html
-      lang="en"
+      lang="en-IN"
       className={`${geist.variable} ${manrope.variable} ${outfit.variable} ${inter.variable} max-w-screen overflow-x-clip`}
       suppressHydrationWarning
     >

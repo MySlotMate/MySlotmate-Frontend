@@ -60,6 +60,12 @@ export async function generateMetadata({
     title: blog.title,
     description,
     alternates: { canonical: `/blogs/${slug}` },
+    twitter: {
+      card: "summary_large_image",
+      title: blog.title,
+      description,
+      images: blog.cover_image_url ? [blog.cover_image_url] : ["/og-image.jpg"],
+    },
     openGraph: {
       type: "article",
       title: `${blog.title} | Myslotmate`,

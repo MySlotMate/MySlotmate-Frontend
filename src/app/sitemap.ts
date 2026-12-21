@@ -23,60 +23,49 @@ async function fetchList<T>(path: string): Promise<T[]> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${SITE_URL}/`,
-      lastModified: now,
       changeFrequency: "daily",
       priority: 1.0,
     },
     {
       url: `${SITE_URL}/explore`,
-      lastModified: now,
       changeFrequency: "daily",
       priority: 0.9,
     },
     {
       url: `${SITE_URL}/blogs`,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.7,
     },
     {
       url: `${SITE_URL}/about`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${SITE_URL}/host-with-us`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${SITE_URL}/become-host`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${SITE_URL}/support`,
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.3,
     },
     {
       url: `${SITE_URL}/support/policies`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.2,
     },
     {
       url: `${SITE_URL}/support/terms-conditions`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.2,
     },
@@ -84,27 +73,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // allowed, so they belong in the sitemap like any other public page.
     {
       url: `${SITE_URL}/privacy`,
-      lastModified: now,
       changeFrequency: "yearly",
       priority: 0.3,
-    },
-    {
-      url: `${SITE_URL}/delete-account`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.2,
-    },
-    {
-      url: `${SITE_URL}/support/report`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.2,
-    },
-    {
-      url: `${SITE_URL}/support/technical`,
-      lastModified: now,
-      changeFrequency: "yearly",
-      priority: 0.2,
     },
   ];
 
@@ -120,14 +90,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const eventRoutes: MetadataRoute.Sitemap = events.map((e) => ({
     url: `${SITE_URL}/experience/${e.slug}`,
-    lastModified: e.updated_at ? new Date(e.updated_at) : now,
+    lastModified: e.updated_at ? new Date(e.updated_at) : undefined,
     changeFrequency: "weekly",
     priority: 0.8,
   }));
 
   const hostRoutes: MetadataRoute.Sitemap = hosts.map((h) => ({
     url: `${SITE_URL}/host/${h.slug}`,
-    lastModified: now,
     changeFrequency: "weekly",
     priority: 0.7,
   }));
@@ -136,7 +105,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((b) => b.published_at)
     .map((b) => ({
       url: `${SITE_URL}/blogs/${b.slug}`,
-      lastModified: b.updated_at ? new Date(b.updated_at) : now,
+      lastModified: b.updated_at ? new Date(b.updated_at) : undefined,
       changeFrequency: "monthly",
       priority: 0.6,
     }));

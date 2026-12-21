@@ -10,6 +10,7 @@ export const metadata: Metadata = {
     description:
       "Discover curated activities and hosts near you, and book real-life moments that match how you feel.",
     url: "/explore",
+    images: ["/og-image.jpg"],
   },
 };
 

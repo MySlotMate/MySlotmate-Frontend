@@ -140,6 +140,22 @@ export function BreadcrumbTrail({
       aria-label="Breadcrumb"
       className={`mb-4 flex min-w-0 items-center gap-2.5 font-[family-name:var(--font-inter)] text-[13px] md:mb-5 ${className}`}
     >
+      {/* The same trail for search engines. */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: crumbs.map((c, i) => ({
+              "@type": "ListItem",
+              position: i + 1,
+              name: c.label,
+              item: c.href ? `https://www.myslotmate.com${c.href}` : undefined,
+            })),
+          }).replace(/</g, "\\u003c"),
+        }}
+      />
       <button
         type="button"
         onClick={back}

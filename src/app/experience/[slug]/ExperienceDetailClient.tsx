@@ -49,6 +49,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { cancellationCopy } from "~/lib/cancellation";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
+import { isEventEnded } from "~/lib/eventEnded";
 import { getMoodDisplayLabel } from "~/lib/moods";
 import { kindOf } from "~/lib/categories";
 import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
@@ -571,11 +572,14 @@ export default function ExperienceDetailClient({
   initialEvent,
   initialBookingFee,
   contentOverride,
+  similar = [],
 }: {
   params: Promise<{ slug: string }>;
   initialEvent: EventDTO | null;
   initialBookingFee?: BookingFee | null;
   contentOverride?: ExperienceContentOverride;
+  /** Upcoming listings offered once this one has ended. */
+  similar?: EventDTO[];
 }) {
   const resolvedParams = use(params);
   const { userId, hostId } = useStoredAuth();
@@ -751,9 +755,13 @@ export default function ExperienceDetailClient({
   const upcoming = (availability ?? []).filter(
     (a) => new Date(a.date) >= new Date(),
   );
-  const hasPassed = availability
-    ? upcoming.length === 0 && !!baseDate && new Date(baseDate) < new Date()
-    : false;
+  // From the event itself, so the server-rendered page already says it.
+  const ended = isEventEnded(event);
+  const hasPassed =
+    ended ||
+    (availability
+      ? upcoming.length === 0 && !!baseDate && new Date(baseDate) < new Date()
+      : false);
   const soldOut = availability
     ? upcoming.length > 0 && upcoming.every((a) => a.is_fully_booked)
     : event.capacity - event.total_bookings <= 0;
@@ -846,6 +854,14 @@ export default function ExperienceDetailClient({
             {/* Right: what, when, book, where, about */}
             <div className="flex min-w-0 flex-col gap-9">
               <header>
+                {ended && (
+                  <p className="mb-4 rounded-2xl border border-amber-300/30 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">
+                    This {noun} has ended.{" "}
+                    <Link href="/explore" className="font-semibold underline">
+                      See what’s coming up
+                    </Link>
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   {event.mood && (
                     <span className={chip}>
@@ -1064,6 +1080,34 @@ export default function ExperienceDetailClient({
               />
             </div>
           </div>
+          {ended && similar.length > 0 && (
+            <section className="mt-12">
+              <h2 className="font-outfit text-2xl text-white">
+                Similar {noun}s coming up
+              </h2>
+              <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+                {similar.map((s) => (
+                  <li key={s.id}>
+                    <Link
+                      href={`/experience/${s.slug}`}
+                      className="block rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition hover:bg-white/[0.08]"
+                    >
+                      <span className="block font-medium text-white">
+                        {s.title}
+                      </span>
+                      <span className="mt-1 block text-sm text-white/60">
+                        {formatIST(s.next_available_date ?? s.time, "d MMM")}
+                        {" · "}
+                        {s.is_online
+                          ? "Online"
+                          : (s.location ?? "Northeast India")}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
       </main>
 

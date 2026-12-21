@@ -1,5 +1,7 @@
 import { type Metadata } from "next";
 import { env } from "~/env";
+import type { PublicHostProfileDTO } from "~/lib/api";
+import { fetchPublic } from "~/lib/server-api";
 
 function clamp(text: string, max = 160): string {
   const clean = text.replace(/\s+/g, " ").trim();
@@ -63,10 +65,42 @@ export async function generateMetadata({
   }
 }
 
-export default function HostDetailLayout({
+export default async function HostDetailLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ slug: string }>;
 }) {
-  return <>{children}</>;
+  const { slug } = await params;
+  const host = await fetchPublic<PublicHostProfileDTO>(`/hosts/${slug}`);
+  const name = [host?.first_name, host?.last_name].filter(Boolean).join(" ");
+  const url = `https://www.myslotmate.com/host/${slug}`;
+
+  return (
+    <>
+      {host && name && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            // Host-written text: escape "<" so it cannot close the script tag.
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "ProfilePage",
+              url,
+              mainEntity: {
+                "@type": "Person",
+                name,
+                url,
+                description: host.tagline ?? host.bio ?? undefined,
+                image: host.avatar_url?.trim() ? host.avatar_url : undefined,
+                address: host.city ?? undefined,
+              },
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
+      )}
+      {children}
+    </>
+  );
 }

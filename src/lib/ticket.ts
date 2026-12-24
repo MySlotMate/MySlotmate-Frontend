@@ -664,6 +664,8 @@ export async function sendTicketPdfNotification(
   event: any,
   bookingUser: any,
   phone: string,
+  // auto = sent without a click: the backend skips it if a ticket already went out.
+  auto = false,
 ): Promise<TicketSendResult> {
   try {
     const bookingId = String(booking?.id ?? "");
@@ -681,6 +683,7 @@ export async function sendTicketPdfNotification(
     form.append("phone", phone);
     form.append("eventName", event?.title ?? "");
     form.append("bookingId", bookingId);
+    if (auto) form.append("auto", "true");
 
     const res = await fetch(
       // eslint-disable-next-line no-restricted-syntax -- reviewed: public endpoint or sends the auth header itself

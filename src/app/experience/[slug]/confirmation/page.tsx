@@ -136,7 +136,7 @@ function ConfirmationContent({ eventId }: { eventId: string }) {
     sentNotificationRef.current[booking.id] = true;
 
     const phone = bookingUser.phn_number;
-    void sendTicketPdfNotification(booking, event, bookingUser, phone).then(
+    void sendTicketPdfNotification(booking, event, bookingUser, phone, true).then(
       (res) => {
         if (res.ok) localStorage.setItem(sentKey, "true");
         else console.error("[WhatsApp Notification] Send failed:", res.reason);

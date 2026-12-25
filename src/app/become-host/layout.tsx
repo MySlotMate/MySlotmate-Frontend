@@ -1,14 +1,14 @@
 import { type Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Become a Host",
+  title: "Get Verified as a Host",
   description:
-    "Become a host on Myslotmate. Share your skills, run experiences, and earn doing what you love. Set your own schedule and start hosting in minutes.",
+    "Verify your identity once to host paid events on Myslotmate, and 1:1 sessions as a professional host. Free events don't need verification.",
   alternates: { canonical: "/become-host" },
   openGraph: {
-    title: "Become a Host | Myslotmate",
+    title: "Get Verified as a Host | Myslotmate",
     description:
-      "Share your skills, run experiences, and earn doing what you love. Start hosting on Myslotmate.",
+      "Verify your identity once to host paid events on Myslotmate, and 1:1 sessions as a professional host.",
     url: "/become-host",
   },
 };

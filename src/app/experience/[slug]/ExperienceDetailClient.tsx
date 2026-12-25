@@ -20,7 +20,13 @@ import {
   useEventJoinLink,
   useBookingFee,
 } from "~/hooks/useApi";
-import { allInCents, bookingFeeCents, type BookingFee } from "~/lib/price";
+import {
+  allInCents,
+  bookingFeeCents,
+  feeForEvent,
+  type BookingFee,
+} from "~/lib/price";
+import { PAY_HOST_LINE } from "~/lib/upi";
 import { ecommerceFor, track } from "~/lib/analytics";
 import { rememberCampaignCoupon } from "~/lib/campaignCoupon";
 import EventFaq from "~/components/experience/EventFaq";
@@ -601,7 +607,7 @@ export default function ExperienceDetailClient({
   const liveEvent = fetchedEvent ?? initialEvent ?? undefined;
   // Prices here are the host's; the fee is only added on the payment step
   // (and said so in the FAQ). Also seeds the fee for the steps after this.
-  const bookingFee = useBookingFee(initialBookingFee);
+  const bookingFee = feeForEvent(liveEvent, useBookingFee(initialBookingFee));
   const event =
     liveEvent && contentOverride
       ? { ...liveEvent, ...contentOverride }
@@ -934,6 +940,7 @@ export default function ExperienceDetailClient({
                       event.cancellation_policy,
                       noun === "session" ? "session" : "experience",
                     )}
+                    {event.payment_mode === "upi" && ` ${PAY_HOST_LINE}`}
                   </p>
                 )}
 

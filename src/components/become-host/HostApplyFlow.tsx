@@ -10,7 +10,6 @@ import {
   FiCamera,
   FiCheck,
   FiEdit2,
-  FiInfo,
   FiLink,
   FiUpload,
   FiX,
@@ -101,32 +100,33 @@ const PATHS: Record<
     title: string;
     review: string;
     blurb: string;
-    perks: string[];
-    note?: string;
+    runs: string;
+    needs: string[];
     steps: string[];
   }
 > = {
   community: {
     title: "Community host",
     review: "Reviewed in 24–48 hours",
-    blurb: "Bring people together through events, clubs and shared interests.",
-    perks: [
-      "Host paid and free events",
-      "Sell tickets and collect RSVPs",
-      "Run your community's group chat",
+    blurb: "For meetups, clubs, workshops and shared interests.",
+    runs: "You can run group events.",
+    needs: [
+      "Your government ID and a selfie",
+      "What your community does",
+      "Photos of past events, if you have any",
     ],
     steps: ["About you", "Your community", "Past events", "Review"],
   },
   pro: {
-    title: "Verified professional",
+    title: "Professional host",
     review: "Reviewed in 2–5 days",
-    blurb: "Offer private sessions, classes and expert guidance.",
-    perks: [
-      "Offer 1-on-1 sessions",
-      "Run ticketed workshops and masterclasses",
-      "A Verified Professional badge on your profile",
+    blurb: "For coaches, teachers, therapists and other trained experts.",
+    runs: "You can run group events and 1:1 sessions.",
+    needs: [
+      "Your government ID and a selfie",
+      "Your field and years of experience",
+      "A certificate, licence, portfolio or LinkedIn",
     ],
-    note: "We may ask for credentials, depending on your field.",
     steps: ["About you", "Profession", "Credentials", "Experience", "Review"],
   },
 };
@@ -196,7 +196,7 @@ const NO_FILES: Files = {
   testimonial: null,
 };
 
-const DRAFT_KEY = "msm_host_apply_v2";
+const DRAFT_KEY = "msm_host_apply_v4";
 const MAX_MB = 10;
 
 /* ------------------------------------------------------------------ */
@@ -220,7 +220,7 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <div>
+    <div data-invalid={error ? "" : undefined} className="scroll-mt-28">
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <span
           className={`text-sm font-medium ${error ? "text-red-300" : "text-white"}`}
@@ -369,6 +369,8 @@ export default function HostApplyFlow() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const restored = useRef(false);
+  // The code works once. After it's accepted, a retry skips straight to sending.
+  const phoneChecked = useRef(false);
 
   const submitMutation = useSubmitHostApplication();
   const draftMutation = useSaveHostDraft();
@@ -396,7 +398,8 @@ export default function HostApplyFlow() {
     restored.current = true;
   }, []);
   useEffect(() => {
-    if (!restored.current) return;
+    // The untouched blank form is never saved: it would replace the answers.
+    if (!restored.current || (!path && form === EMPTY)) return;
     try {
       sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ path, step, form }));
     } catch {
@@ -440,37 +443,55 @@ export default function HostApplyFlow() {
   const stepName = steps[step] ?? "";
   const isReview = stepName === "Review";
 
-  /* ---- validation, per step ---- */
-  const problems = useMemo(() => {
-    const p: Record<string, boolean> = {};
-    if (stepName === "About you") {
-      p.fullName = !form.fullName.trim();
-      p.city = !form.city.trim();
-      p.govId = !files.govId;
-    }
-    if (stepName === "Your community") {
-      p.category = !form.category;
-      p.about = form.about.trim().length < 20;
-    }
-    if (stepName === "Profession") p.profession = !form.profession;
-    if (stepName === "Credentials")
-      p.credentials =
-        !files.certificate &&
-        !form.licenseNumber.trim() &&
-        !form.portfolioUrl.trim() &&
-        !form.linkedin.trim();
-    if (stepName === "Experience") {
-      p.years = !form.years;
-      p.specialization = !form.specialization.trim();
-    }
-    return p;
-  }, [stepName, form, files]);
-  const stepOk = !Object.values(problems).some(Boolean);
+  /* ---- validation ---- */
+  const problemsIn = (name: string): Record<string, boolean> => {
+    if (name === "About you")
+      return {
+        fullName: !form.fullName.trim(),
+        city: !form.city.trim(),
+        govId: !files.govId,
+        selfie: !files.selfie,
+      };
+    if (name === "Your community")
+      return {
+        category: !form.category,
+        about: form.about.trim().length < 20,
+      };
+    if (name === "Profession") return { profession: !form.profession };
+    if (name === "Credentials")
+      return {
+        credentials:
+          !files.certificate &&
+          !form.licenseNumber.trim() &&
+          !form.portfolioUrl.trim() &&
+          !form.linkedin.trim(),
+      };
+    if (name === "Experience")
+      return {
+        years: !form.years,
+        specialization: !form.specialization.trim(),
+      };
+    return {};
+  };
+  const hasProblems = (name: string) =>
+    Object.values(problemsIn(name)).some(Boolean);
+  const problems = problemsIn(stepName);
+  const flagMissing = () => {
+    setShowErrors(true);
+    toast.warning("Please fill in the highlighted fields.");
+    // The button is at the bottom; bring the first missing field into view.
+    setTimeout(
+      () =>
+        document
+          .querySelector("[data-invalid]")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      50,
+    );
+  };
 
   const next = () => {
-    if (!stepOk) {
-      setShowErrors(true);
-      toast.warning("Please fill in the highlighted fields.");
+    if (hasProblems(stepName)) {
+      flagMissing();
       return;
     }
     setShowErrors(false);
@@ -560,6 +581,8 @@ export default function HostApplyFlow() {
 
   const submit = async () => {
     if (!userId) return;
+    phoneChecked.current = true;
+    setShowOtp(false);
     setSubmitting(true);
     try {
       const [govId, selfie, certificate, degree, testimonial] =
@@ -593,7 +616,6 @@ export default function HostApplyFlow() {
       } catch {
         /* nothing to clear */
       }
-      setShowOtp(false);
       setDone(true);
       window.scrollTo({ top: 0 });
     } catch (e) {
@@ -613,12 +635,14 @@ export default function HostApplyFlow() {
 
   const startSubmit = async () => {
     if (!requireAccount() || !userId) return;
-    if (!files.govId) {
-      toast.warning("Please add your government ID again before submitting.");
-      goTo("About you");
-      setShowErrors(true);
+    // Chosen files don't survive a reload, so check every step again.
+    const missing = steps.find(hasProblems);
+    if (missing) {
+      goTo(missing);
+      flagMissing();
       return;
     }
+    if (phoneChecked.current) return submit();
     try {
       await sendOtp.mutateAsync(userId);
       setShowOtp(true);
@@ -654,9 +678,10 @@ export default function HostApplyFlow() {
           Application sent
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-white/60">
-          Thanks{firstName ? `, ${firstName}` : ""}. Our team will review it and
-          let you know. We usually reply{" "}
-          {path === "pro" ? "within 2–5 days" : "within 24–48 hours"}.
+          Thanks{firstName ? `, ${firstName}` : ""}. We&apos;ll check it and
+          message you, usually{" "}
+          {path === "pro" ? "within 2–5 days" : "within 24–48 hours"}. You can
+          host free events meanwhile.
         </p>
         <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
           <Link
@@ -681,11 +706,11 @@ export default function HostApplyFlow() {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 md:py-12">
         <h1 className="font-outfit text-[28px] leading-tight font-semibold text-white sm:text-[36px]">
-          Become a host
+          What kind of host are you?
         </h1>
         <p className="mt-2 max-w-xl text-sm text-white/60">
-          Choose how you want to host. You can run free community events on
-          either path.
+          We check every host who charges guests, and you only do this once.
+          Both can run paid events.
         </p>
 
         <div className="mt-6 grid gap-4 md:grid-cols-2">
@@ -709,23 +734,23 @@ export default function HostApplyFlow() {
                   {p.title}
                 </h2>
                 <p className="mt-1 text-sm text-white/55">{p.blurb}</p>
-                <ul className="mt-4 space-y-2 border-t border-white/[0.06] pt-4">
-                  {p.perks.map((perk) => (
+                <p className="mt-2 text-sm font-medium text-[#D8B4FE]">
+                  {p.runs}
+                </p>
+                <p className="mt-4 border-t border-white/[0.06] pt-4 text-sm font-medium text-white">
+                  You&apos;ll need
+                </p>
+                <ul className="mt-2 mb-5 space-y-2">
+                  {p.needs.map((need) => (
                     <li
-                      key={perk}
+                      key={need}
                       className="flex items-start gap-2 text-sm text-white/80"
                     >
                       <FiCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#D8B4FE]" />
-                      {perk}
+                      {need}
                     </li>
                   ))}
                 </ul>
-                {p.note && (
-                  <p className="mt-4 flex items-start gap-2 rounded-xl bg-white/[0.03] px-3 py-2 text-xs text-white/55">
-                    <FiInfo className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    {p.note}
-                  </p>
-                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -733,7 +758,7 @@ export default function HostApplyFlow() {
                     setStep(0);
                     window.scrollTo({ top: 0 });
                   }}
-                  className="mt-5 rounded-full bg-[#A020F0] py-3 text-sm font-semibold text-white transition hover:bg-[#8A1AD0] md:mt-auto"
+                  className="mt-auto rounded-full bg-[#A020F0] py-3 text-sm font-semibold text-white transition hover:bg-[#8A1AD0]"
                 >
                   Apply as{" "}
                   {key === "pro" ? "a professional" : "a community host"}
@@ -744,7 +769,7 @@ export default function HostApplyFlow() {
         </div>
 
         <p className="mt-6 text-center text-xs text-white/40">
-          Verification keeps Myslotmate safe and trusted for everyone.
+          Free events don&apos;t need this. You can host them right away.
         </p>
       </div>
     );
@@ -841,8 +866,8 @@ export default function HostApplyFlow() {
             </Field>
             <Field
               label="Selfie"
-              optional
-              hint="Helps us match you to your ID faster"
+              hint="So we can match you to your ID"
+              error={err("selfie")}
             >
               <FilePick
                 file={files.selfie}
@@ -851,6 +876,7 @@ export default function HostApplyFlow() {
                 accept="image/*"
                 capture="user"
                 icon="camera"
+                error={err("selfie")}
               />
             </Field>
             {(phone || email) && (
@@ -1058,7 +1084,8 @@ export default function HostApplyFlow() {
         {stepName === "Credentials" && (
           <>
             <p
-              className={`rounded-xl px-4 py-3 text-xs leading-relaxed ${
+              data-invalid={err("credentials") ? "" : undefined}
+              className={`scroll-mt-28 rounded-xl px-4 py-3 text-xs leading-relaxed ${
                 err("credentials")
                   ? "bg-red-500/10 text-red-200"
                   : "bg-white/[0.03] text-white/55"
@@ -1209,9 +1236,9 @@ export default function HostApplyFlow() {
                 form.city,
                 [email, phone].filter(Boolean).join(" · "),
                 files.govId ? "Government ID added" : "Government ID missing",
-                files.selfie ? "Selfie added" : "",
+                files.selfie ? "Selfie added" : "Selfie missing",
               ]}
-              warn={!files.govId}
+              warn={!files.govId || !files.selfie}
             />
             {path === "community" ? (
               <>
@@ -1283,8 +1310,9 @@ export default function HostApplyFlow() {
               </div>
             )}
             <p className="text-xs leading-relaxed text-white/45">
-              By submitting, you confirm these details are true. We&apos;ll text
-              a code to your phone to finish.
+              By submitting, you confirm these details are true. Your ID and
+              documents are only seen by our team. We&apos;ll text a code to
+              your phone to finish.
             </p>
           </>
         )}

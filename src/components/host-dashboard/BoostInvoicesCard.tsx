@@ -2,7 +2,7 @@
 
 import FeeReceiptButton from "~/components/billing/FeeReceiptButton";
 import { useHostCommissionDocuments } from "~/hooks/useApi";
-import { BOOST_ENABLED, rupees } from "~/lib/boost";
+import { rupees } from "~/lib/boost";
 
 const monthLabel = (period?: string) => {
   if (!period) return "";
@@ -15,11 +15,12 @@ const monthLabel = (period?: string) => {
 
 /**
  * Monthly GST invoices for the Marketing Boost commission, and credit notes
- * when boosted bookings were refunded later. Shown once the host has any.
+ * when boosted bookings were refunded later. Shown once the host has any,
+ * even while Boost is off: they are GST documents.
  */
 export default function BoostInvoicesCard() {
-  const { data: docs } = useHostCommissionDocuments(BOOST_ENABLED);
-  if (!BOOST_ENABLED || !docs?.length) return null;
+  const { data: docs } = useHostCommissionDocuments(true);
+  if (!docs?.length) return null;
   return (
     <div className="rounded-2xl border border-white/10 bg-[#121426] p-5">
       <h3 className="text-sm font-semibold text-white">

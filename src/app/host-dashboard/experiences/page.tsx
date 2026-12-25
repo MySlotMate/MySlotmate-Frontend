@@ -20,6 +20,7 @@ import {
 } from "~/lib/boost";
 import { cancelEvent, deleteEvent, type BookingDTO } from "~/lib/api";
 import type { OccurrenceAvailability } from "~/lib/api";
+import { errorCode, upiToReturnCents } from "~/lib/upi";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -273,6 +274,7 @@ function ExperienceCard({
   const { data: deleteAttendees } = useEventAttendees(
     showDeleteConfirm ? event.id : null,
   );
+  const paysUpi = !event.is_free && event.payment_mode === "upi";
   const deleteAffected = useMemo(() => {
     const now = new Date();
     const rows = (deleteAttendees ?? []).filter((b: BookingDTO) => {
@@ -283,7 +285,11 @@ function ExperienceCard({
       (sum: number, b: BookingDTO) => sum + (b.amount_cents ?? 0),
       0,
     );
-    return { count: rows.length, totalCents };
+    return {
+      count: rows.length,
+      totalCents,
+      upiCents: upiToReturnCents(rows),
+    };
   }, [deleteAttendees]);
   const fmtRupees = (cents: number) =>
     `₹${(cents / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
@@ -584,10 +590,13 @@ function ExperienceCard({
               Delete {event.title}?
             </h2>
             <p className="mb-4 text-[#A5A8C3]">
-              This will cancel and refund every upcoming attendee (money goes
-              back to their wallet) and then remove the experience from your
-              account. Past attendees (if any) keep their bookings — they
-              already attended, so we don&apos;t refund them.
+              This will cancel{" "}
+              {paysUpi
+                ? "every upcoming booking"
+                : "and refund every upcoming attendee (money goes back to their wallet)"}{" "}
+              and then remove the experience from your account. Past attendees
+              (if any) keep their bookings — they already attended, so we
+              don&apos;t refund them.
             </p>
 
             {/* Refund warning — shown only when there's actually money on the
@@ -604,16 +613,25 @@ function ExperienceCard({
                   <p className="font-semibold text-red-300">
                     {deleteAffected.count}{" "}
                     {deleteAffected.count === 1 ? "attendee" : "attendees"} will
-                    be refunded
+                    {paysUpi ? "lose their seat" : "be refunded"}
                   </p>
-                  <p className="mt-0.5 text-red-300">
-                    {fmtRupees(deleteAffected.totalCents)} will be credited back
-                    to{" "}
-                    {deleteAffected.count === 1
-                      ? "their wallet"
-                      : "their wallets"}{" "}
-                    the moment you confirm. This cannot be undone.
-                  </p>
+                  {paysUpi ? (
+                    <p className="mt-0.5 text-red-300">
+                      {deleteAffected.upiCents > 0
+                        ? `They paid your UPI, so you need to send back ${fmtRupees(deleteAffected.upiCents)} yourself. `
+                        : ""}
+                      This cannot be undone.
+                    </p>
+                  ) : (
+                    <p className="mt-0.5 text-red-300">
+                      {fmtRupees(deleteAffected.totalCents)} will be credited
+                      back to{" "}
+                      {deleteAffected.count === 1
+                        ? "their wallet"
+                        : "their wallets"}{" "}
+                      the moment you confirm. This cannot be undone.
+                    </p>
+                  )}
                 </div>
               </div>
             ) : (
@@ -643,7 +661,9 @@ function ExperienceCard({
                     await deleteEvent(event.id, _hostId);
 
                     toast.success(
-                      "Experience cancelled and removed. Refunds sent to attendees' wallets.",
+                      paysUpi
+                        ? "Experience cancelled and removed."
+                        : "Experience cancelled and removed. Refunds sent to attendees' wallets.",
                     );
                     // Invalidate every cache keyed off this host's events so
                     // the list, calendar, filtered views, and "today" widget
@@ -665,6 +685,12 @@ function ExperienceCard({
                     setShowDeleteConfirm(false);
                   } catch (err) {
                     console.error("Delete failed:", err);
+                    // The cancel half may have gone through.
+                    void queryClient.invalidateQueries({
+                      queryKey: ["eventsByHost", _hostId],
+                    });
+                    if (errorCode(err) === "refunds_due")
+                      setShowDeleteConfirm(false);
                     const msg =
                       err instanceof Error
                         ? err.message
@@ -680,7 +706,9 @@ function ExperienceCard({
                 {isDeleting
                   ? "Cancelling…"
                   : deleteAffected.count > 0
-                    ? `Delete & refund ${deleteAffected.count}`
+                    ? paysUpi
+                      ? `Delete & cancel ${deleteAffected.count}`
+                      : `Delete & refund ${deleteAffected.count}`
                     : "Delete"}
               </button>
             </div>
@@ -1081,7 +1109,12 @@ function PauseModalContent({
       (sum: number, b: BookingDTO) => sum + (b.amount_cents ?? 0),
       0,
     );
-    return { count: rows.length, totalCents };
+    return {
+      count: rows.length,
+      totalCents,
+      upi: rows.some((b: BookingDTO) => b.direct_payment),
+      upiCents: upiToReturnCents(rows),
+    };
   }, [attendees, option, selectedDate]);
 
   const fmtCurrency = (cents: number) =>
@@ -1246,15 +1279,24 @@ function PauseModalContent({
             <div className="text-xs leading-relaxed">
               <p className="font-semibold text-amber-300">
                 {affected.count}{" "}
-                {affected.count === 1 ? "attendee" : "attendees"} will be
-                refunded
+                {affected.count === 1 ? "attendee" : "attendees"} will{" "}
+                {affected.upi ? "lose their seat" : "be refunded"}
               </p>
-              <p className="mt-0.5 text-amber-300">
-                {fmtCurrency(affected.totalCents)} will be credited back to{" "}
-                their {affected.count === 1 ? "wallet" : "wallets"} — refunds
-                happen the moment you confirm. Past attendees (if any) are not
-                affected.
-              </p>
+              {affected.upi ? (
+                affected.upiCents > 0 && (
+                  <p className="mt-0.5 text-amber-300">
+                    They paid your UPI, so you need to send back{" "}
+                    {fmtCurrency(affected.upiCents)} yourself.
+                  </p>
+                )
+              ) : (
+                <p className="mt-0.5 text-amber-300">
+                  {fmtCurrency(affected.totalCents)} will be credited back to{" "}
+                  their {affected.count === 1 ? "wallet" : "wallets"} — refunds
+                  happen the moment you confirm. Past attendees (if any) are not
+                  affected.
+                </p>
+              )}
             </div>
           </div>
         ) : (
@@ -1279,7 +1321,7 @@ function PauseModalContent({
             className="flex-1 rounded-lg bg-amber-600 py-3 font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50"
           >
             {affected.count > 0
-              ? `Pause & refund ${affected.count}`
+              ? `Pause & ${affected.upi ? "cancel" : "refund"} ${affected.count}`
               : "Pause Now"}
           </button>
         </div>

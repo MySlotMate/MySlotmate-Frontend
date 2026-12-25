@@ -61,9 +61,9 @@ const policyCards: PolicyCardData[] = [
   {
     title: "Payment & Fees",
     description:
-      "Understand payout schedules, service fees, taxes, and currency conversion details.",
+      "How guests pay, through Myslotmate or straight to the host by UPI, plus payouts, fees and taxes.",
     icon: MdAttachMoney,
-    keywords: ["payment", "fees", "payout", "taxes"],
+    keywords: ["payment", "fees", "payout", "taxes", "upi"],
   },
   {
     title: "Community Standards",
@@ -178,13 +178,17 @@ function PolicyCard({
           <ul className="mt-3 space-y-3">
             <li className="flex items-start gap-2 text-sm text-[#A5A8C3]">
               <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D8B4FE]" />
-              Guests get a full refund if they cancel at least 48 hours in
-              advance.
+              Each experience shows its own refund policy before you book. If
+              the host cancels, you get a full refund.
             </li>
             <li className="flex items-start gap-2 text-sm text-[#A5A8C3]">
               <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D8B4FE]" />
               Last-minute host cancellations can lead to a fee or reduced
               ranking.
+            </li>
+            <li className="flex items-start gap-2 text-sm text-[#A5A8C3]">
+              <FiCheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#D8B4FE]" />
+              Paid the host by UPI? The host sends any refund, within 3 days.
             </li>
           </ul>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

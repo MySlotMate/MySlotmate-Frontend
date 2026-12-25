@@ -32,7 +32,7 @@ const assistCards: AssistCard[] = [
   {
     title: "Host Guide",
     description:
-      "Step by step: creating experiences, tickets and codes, check-in, payouts, Marketing Boost, statements and invoices.",
+      "Step by step: creating experiences, tickets and codes, check-in, payouts, statements and invoices.",
     href: "/host-guide",
     actionLabel: "Read the guide",
     icon: <LuBookOpen className="h-5 w-5" />,

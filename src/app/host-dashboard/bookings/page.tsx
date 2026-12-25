@@ -23,6 +23,8 @@ import { toast } from "sonner";
 import { downloadTicketPdf, sendTicketPdfNotification } from "~/lib/ticket";
 import { exportBookingsToExcel } from "~/lib/excelExport";
 import EventCover from "~/components/EventCover";
+import UpiPayments from "~/components/host-dashboard/UpiPayments";
+import { paidCents, unconfirmedUpi, upiStatusLabel } from "~/lib/upi";
 
 // A guest who cancelled after the refund cutoff keeps a `confirmed` row with
 // cancelled_at set: the seat is released (not a guest any more) but the money
@@ -33,7 +35,7 @@ const isActive = (b: BookingDTO) => keepsMoney(b) && !b.cancelled_at;
 const guestsOf = (list: BookingDTO[]) =>
   list.filter(isActive).reduce((s, b) => s + b.quantity, 0);
 const salesOf = (list: BookingDTO[]) =>
-  list.filter(keepsMoney).reduce((s, b) => s + (b.amount_cents ?? 0), 0);
+  list.filter(keepsMoney).reduce((s, b) => s + paidCents(b), 0);
 const rupees = (cents: number) =>
   `₹${(cents / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
 
@@ -157,6 +159,8 @@ export default function HostBookingsPage() {
           Who&apos;s booked each of your events. Open an event to see its
           guests.
         </p>
+
+        <UpiPayments className="mt-5" />
 
         {/* Three numbers, no more */}
         <dl className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
@@ -485,6 +489,11 @@ function BookingRow({
   );
   const guestPhone = booking.user_phone ?? "";
   const contact = booking.user_email ?? booking.user_phone;
+  // Paid straight to the host: no ticket until they confirm the money.
+  const upiLabel = upiStatusLabel(booking, "host");
+  const noTicket = unconfirmedUpi(booking);
+  const amountCents =
+    booking.direct_payment?.amount_cents ?? booking.amount_cents;
 
   const handleSendWhatsapp = async () => {
     if (!guestPhone) return;
@@ -546,11 +555,11 @@ function BookingRow({
           </span>
         </button>
         <span
-          className={`hidden rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize sm:inline ${STATUS_PILL[booking.cancelled_at ? "cancelled" : booking.status]}`}
+          className={`${upiLabel ? "" : "hidden sm:inline"} shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${upiLabel ? "" : "capitalize"} ${STATUS_PILL[booking.cancelled_at ? "cancelled" : booking.status]}`}
         >
           {booking.cancelled_at && booking.status === "confirmed"
             ? "cancelled late"
-            : booking.status}
+            : (upiLabel ?? booking.status)}
         </span>
         {booking.pass_id ? (
           // A pass seat; with a pricier ticket the guest also paid the
@@ -560,15 +569,15 @@ function BookingRow({
               ? `Pass +${rupees(booking.amount_cents)}`
               : "Pass"}
           </span>
-        ) : booking.amount_cents !== null ? (
+        ) : amountCents !== null ? (
           <span className="w-14 text-right text-xs text-white/80">
-            {rupees(booking.amount_cents)}
+            {rupees(amountCents)}
           </span>
         ) : null}
         <button
           type="button"
           onClick={() => void handleSendWhatsapp()}
-          disabled={sendingWhatsapp || !guestPhone}
+          disabled={sendingWhatsapp || !guestPhone || noTicket}
           className={iconBtn}
           aria-label={
             guestPhone
@@ -601,10 +610,10 @@ function BookingRow({
               setDownloadingTicket,
             )
           }
-          disabled={downloadingTicket}
+          disabled={downloadingTicket || noTicket}
           className={iconBtn}
           aria-label={`Download ${name}'s ticket`}
-          title="Download ticket PDF"
+          title={noTicket ? "Confirm the payment first" : "Download ticket PDF"}
         >
           {downloadingTicket ? (
             <LuLoader2 className="h-3.5 w-3.5 animate-spin" />
@@ -621,8 +630,15 @@ function BookingRow({
                 "Status",
                 booking.cancelled_at && booking.status === "confirmed"
                   ? "Cancelled after the refund cutoff (no refund)"
-                  : booking.status,
+                  : (upiLabel ?? booking.status),
               ],
+              [
+                "Paid to",
+                booking.direct_payment && !noTicket
+                  ? booking.direct_payment.upi_id
+                  : null,
+              ],
+              ["UPI number", booking.direct_payment?.reference],
               ["Email", booking.user_email],
               ["Phone", booking.user_phone],
               [

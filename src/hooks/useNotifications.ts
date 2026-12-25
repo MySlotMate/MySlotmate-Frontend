@@ -1,5 +1,6 @@
 "use client";
 
+import { BOOST_AVAILABLE } from "~/lib/boostSwitch";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import * as api from "~/lib/api";
@@ -13,9 +14,11 @@ import {
   useWalletTransactions,
   queryKeys,
 } from "~/hooks/useApi";
+import { useHostUpiPayments } from "~/hooks/useHostUpi";
 import { useIdToken } from "~/hooks/useIdToken";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { formatIST } from "~/lib/datetime";
+import { isUpiRefund, unconfirmedUpi } from "~/lib/upi";
 import type { EventDTO } from "~/lib/api";
 
 /**
@@ -59,6 +62,12 @@ const SEEN_EVENT = "msm-notifications-seen";
 
 const rupees = (cents: number) =>
   `₹${(Math.abs(cents) / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+const REFUND_TITLE: Record<string, string> = {
+  refund_sent: "Did your refund arrive?",
+  refund_disputed: "Refund being checked",
+  refunded: "Refund done",
+};
 
 const FIRST_SEEN_KEY = "msm_notifications_first_seen";
 
@@ -115,6 +124,9 @@ export function useNotifications() {
     select: (res) => res.data ?? [],
   });
 
+  // Guests waiting for this host to confirm a UPI payment.
+  const { data: upiPayments } = useHostUpiPayments();
+
   // Boost and Premium: what the team did (proposal sent or revised, declined,
   // live, ended, payments, creatives, reports, Premium decisions).
   const { data: boostActivity } = useQuery({
@@ -123,7 +135,7 @@ export function useNotifications() {
       api.apiFetch<BoostActivity[]>("/host/boost-activity", {
         headers: { Authorization: `Bearer ${idToken}` },
       }),
-    enabled: Boolean(hostId && idToken),
+    enabled: BOOST_AVAILABLE && Boolean(hostId && idToken),
     staleTime: 60 * 1000,
     retry: false,
     select: (res) => res.data ?? [],
@@ -222,6 +234,41 @@ export function useNotifications() {
             image,
           });
         }
+      } else if (unconfirmedUpi(b)) {
+        // Paying the host directly: say only what the guest can act on.
+        const p = b.direct_payment!;
+        const lost = p.status === "not_received";
+        if (
+          lost ||
+          isUpiRefund(p.status) ||
+          (p.status === "cancelled" && p.dispute_by) ||
+          (p.status === "waiting" && Date.parse(p.expires_at) > now)
+        )
+          out.push({
+            id: `upi-${p.status}-${b.id}-${p.claimed_at ?? ""}`,
+            kind: "booking",
+            title: lost
+              ? "The host couldn't find your payment"
+              : p.status === "waiting"
+                ? "Finish paying"
+                : (REFUND_TITLE[p.status] ?? "Booking cancelled"),
+            body: lost
+              ? `Check the transaction number for ${name} and send it again.`
+              : p.status === "waiting"
+                ? `Your seat for ${name} is held until ${formatIST(p.expires_at, "h:mm a")}.`
+                : p.status === "refund_sent"
+                  ? `The host of ${name} says they sent your ${rupees(p.amount_cents)} back. Tell us if it arrived.`
+                  : p.status === "refund_disputed"
+                    ? `Our team is checking your ${rupees(p.amount_cents)} for ${name}.`
+                    : p.status === "refunded"
+                      ? `Your ${rupees(p.amount_cents)} for ${name} was sent back to you.`
+                      : p.status === "cancelled"
+                        ? `Our team found no payment to return for ${name}.`
+                        : `The host of ${name} has to send your ${rupees(p.amount_cents)} back.`,
+            at: lost ? (p.answered_at ?? b.updated_at) : b.updated_at,
+            href: `/bookings/${b.id}/pay`,
+            image,
+          });
       } else if (b.status === "cancelled" || b.status === "refunded") {
         out.push({
           id: `cancel-${b.id}`,
@@ -287,6 +334,18 @@ export function useNotifications() {
           href: "/support",
         });
       }
+    }
+
+    for (const p of upiPayments?.payments ?? []) {
+      if (p.status !== "claimed") continue;
+      out.push({
+        id: `upi-confirm-${p.booking_id}-${p.claimed_at ?? ""}`,
+        kind: "host",
+        title: "Payment to confirm",
+        body: `${p.guest_name || "A guest"} says they paid you ${rupees(p.amount_cents)} for ${p.event_title}.`,
+        at: p.claimed_at ?? new Date().toISOString(),
+        href: "/host-dashboard/bookings",
+      });
     }
 
     if (hostId) {
@@ -365,6 +424,7 @@ export function useNotifications() {
     pendingJoins,
     shared,
     boostActivity,
+    upiPayments,
     hostId,
   ]);
 

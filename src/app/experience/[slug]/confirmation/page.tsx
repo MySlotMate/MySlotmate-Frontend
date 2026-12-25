@@ -2,7 +2,7 @@
 
 import Breadcrumbs from "~/components/Breadcrumbs";
 import { use, Suspense, useState, useEffect, useRef } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "~/components/Navbar";
 import Link from "next/link";
 import {
@@ -24,6 +24,7 @@ import {
 } from "react-icons/fi";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
 import { kindOf } from "~/lib/categories";
+import { paidCents, unconfirmedUpi } from "~/lib/upi";
 import { downloadTicketPdf, sendTicketPdfNotification } from "~/lib/ticket";
 import FeeReceiptButton from "~/components/billing/FeeReceiptButton";
 
@@ -107,6 +108,7 @@ function ConfirmationContent({ eventId }: { eventId: string }) {
   const origin = "https://myslotmate.com";
   const verifyUrl = `${origin}/experience/${eventId}/confirmation?booking=${bookingId ?? ""}`;
 
+  const router = useRouter();
   const { data: event, isLoading: eventLoading } = useEvent(eventId);
   const { data: booking, isLoading: bookingLoading } = useBooking(bookingId);
   // The platform fee receipt, when this booking has one (paid, billing on).
@@ -126,9 +128,15 @@ function ConfirmationContent({ eventId }: { eventId: string }) {
     void downloadTicketPdf(booking, event, bookingUser, setIsDownloading);
   };
 
+  // No ticket until the host confirms a direct UPI payment.
+  const unconfirmed = booking ? unconfirmedUpi(booking) : false;
+  useEffect(() => {
+    if (unconfirmed && bookingId) router.replace(`/bookings/${bookingId}/pay`);
+  }, [unconfirmed, bookingId, router]);
+
   // Auto-send booking confirmation via WhatsApp using Kapso AI
   useEffect(() => {
-    if (!booking || !event || !bookingUser?.phn_number) return;
+    if (!booking || unconfirmed || !event || !bookingUser?.phn_number) return;
 
     const sentKey = `sent_wa_${booking.id}`;
     if (localStorage.getItem(sentKey)) return;
@@ -142,9 +150,9 @@ function ConfirmationContent({ eventId }: { eventId: string }) {
         else console.error("[WhatsApp Notification] Send failed:", res.reason);
       },
     );
-  }, [booking, event, bookingUser]);
+  }, [booking, unconfirmed, event, bookingUser]);
 
-  if (eventLoading || bookingLoading) {
+  if (eventLoading || bookingLoading || unconfirmed) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#080914]">
         <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-[#B57BFF]" />
@@ -176,8 +184,8 @@ function ConfirmationContent({ eventId }: { eventId: string }) {
     ? booking.amount_cents
       ? `Monthly pass + ₹${(booking.amount_cents / 100).toLocaleString("en-IN")}`
       : "Monthly pass"
-    : booking?.amount_cents
-      ? `Paid ₹${(booking.amount_cents / 100).toLocaleString("en-IN")}`
+    : booking && paidCents(booking)
+      ? `Paid ₹${(paidCents(booking) / 100).toLocaleString("en-IN")}${booking.direct_payment ? " to the host" : ""}`
       : "Free";
   const infoRow = "flex items-start gap-2.5 text-[14px] text-white/75";
   const infoIcon = "mt-0.5 h-4 w-4 shrink-0 text-[#D8B4FE]";

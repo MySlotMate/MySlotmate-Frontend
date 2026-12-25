@@ -121,10 +121,10 @@ const PROMOTERS: NavItem = {
   href: `${BASE}/promoters`,
   icon: Megaphone,
 };
-/** Premium Hosts: the program that unlocks Boost (paid-budget Boost only). */
-const PREMIUM: NavItem = {
-  label: "Premium",
-  href: `${BASE}/premium`,
+/** Free and Pro plans, and buying Pro. */
+const SUBSCRIPTION: NavItem = {
+  label: "Subscription",
+  href: `${BASE}/subscription`,
   icon: Crown,
 };
 const PROFILE: NavItem = {
@@ -148,6 +148,8 @@ const GUIDE: NavItem = {
 const FOCUS_ROUTES = /^\/host-dashboard\/experiences\/[^/]+$/;
 
 function isActive(path: string, href: string) {
+  // Boost access lives inside Promote.
+  if (href === PROMOTE.href && path.startsWith(`${BASE}/premium`)) return true;
   return href === BASE ? path === BASE : path.startsWith(href);
 }
 
@@ -180,11 +182,10 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
   const { data: dbProfile } = useMyProfile(validUserId);
   const { data: hostData } = useApplicationStatus(validUserId);
   const verified = hostData?.status?.application_status === "approved";
-  // Earnings, Boost and Premium stay visible to free hosts (Explorers), with a
+  // Earnings and Boost stay visible to hosts who aren't verified yet, with a
   // lock, so they know what verification unlocks.
   const locked = (href: string) =>
-    !verified &&
-    (href === EARNINGS.href || href === PROMOTE.href || href === PREMIUM.href);
+    !verified && (href === EARNINGS.href || href === PROMOTE.href);
   useEffect(() => {
     if (hostData?.status?.id) setStoredHostId(hostData.status.id);
   }, [hostData?.status?.id]);
@@ -250,9 +251,9 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
         EARNINGS,
         ...(BOOST_ENABLED || BOOST_PLAN_ENABLED ? [PROMOTE] : []),
         ...(promotersOn ? [PROMOTERS] : []),
-        ...(BOOST_PLAN_ENABLED ? [PREMIUM] : []),
         ...(hasCoHosting ? [CO_HOSTS] : []),
         PROFILE,
+        SUBSCRIPTION,
       ],
     },
   ];
@@ -393,7 +394,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
                 {user.name}
               </span>
               <span className="block truncate text-xs text-white/45">
-                {verified ? "Verified host" : "Free host"}
+                {verified ? "Verified host" : "Not verified yet"}
               </span>
             </span>
           </button>
@@ -539,7 +540,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
               {user?.name ?? "Host"}
             </p>
             <p className="truncate text-sm text-white/50">
-              {verified ? "Verified host" : "Free host"}
+              {verified ? "Verified host" : "Not verified yet"}
             </p>
           </div>
           <button

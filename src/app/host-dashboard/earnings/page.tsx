@@ -11,6 +11,9 @@ import {
   TaxProfileForm,
   needsTaxProfile,
 } from "~/components/host-dashboard/TaxDetails";
+import { UpiCard } from "~/components/host-dashboard/DirectUpi";
+import { useHostUpiPayments } from "~/hooks/useHostUpi";
+import { saleReturned, upiStatusText } from "~/lib/upi";
 import PayoutScheduleCard from "~/components/host-dashboard/PayoutScheduleCard";
 import MonthlyStatementCard from "~/components/host-dashboard/MonthlyStatementCard";
 import BoostInvoicesCard from "~/components/host-dashboard/BoostInvoicesCard";
@@ -289,6 +292,8 @@ function EarningsContent() {
     return d.toISOString();
   }, [dateRange]);
 
+  const { data: upiPayments } = useHostUpiPayments();
+
   // Infinite-query pagination — loads 50 sales at a time on demand.
   const salesQuery = useInfiniteHostSales(idToken, fromDateISO, 50);
   const loadingSales = salesQuery.isLoading;
@@ -319,11 +324,13 @@ function EarningsContent() {
     };
     sales.forEach((s) => {
       // What reaches the host: after TCS/TDS when the backend sends it.
-      const net = s.HostPayoutCents ?? s.NetEarningCents ?? 0;
-      if (s.Status === "confirmed") {
+      const net = s.DirectUPI
+        ? s.AmountCents
+        : (s.HostPayoutCents ?? s.NetEarningCents ?? 0);
+      if (s.Status === "confirmed" || (s.DirectUPI && !saleReturned(s))) {
         out.confirmedCount += 1;
         out.confirmedCents += net;
-      } else if (s.Status === "cancelled" || s.Status === "refunded") {
+      } else if (saleReturned(s)) {
         out.refundedCount += 1;
         out.refundedCents += net;
       } else {
@@ -337,13 +344,12 @@ function EarningsContent() {
   const visibleSales = useMemo(() => {
     const q = salesSearch.trim().toLowerCase();
     return sales.filter((s) => {
-      if (salesFilter === "confirmed" && s.Status !== "confirmed") return false;
       if (
-        salesFilter === "refunded" &&
-        s.Status !== "cancelled" &&
-        s.Status !== "refunded"
+        salesFilter === "confirmed" &&
+        (saleReturned(s) || (!s.DirectUPI && s.Status !== "confirmed"))
       )
         return false;
+      if (salesFilter === "refunded" && !saleReturned(s)) return false;
       if (eventFilter !== "all" && s.EventID !== eventFilter) return false;
       if (q) {
         const hay = `${s.BuyerName} ${s.BuyerEmail}`.toLowerCase();
@@ -566,8 +572,8 @@ function EarningsContent() {
             Earnings
           </h1>
           <p className="mt-1 text-sm text-[#A5A8C3]">
-            What you&apos;ve earned, what&apos;s ready to withdraw, and where it
-            came from.
+            Guests pay through Myslotmate. Withdraw to your bank when your
+            balance is ready.
           </p>
         </div>
 
@@ -683,6 +689,23 @@ function EarningsContent() {
                 </div>
               </dl>
             </section>
+
+            {/* Money that never touches the balance above */}
+            {(upiPayments?.received_cents ?? 0) > 0 && (
+              <div className="mt-3 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#121426] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-white">
+                    Paid to your UPI
+                  </p>
+                  <p className="text-xs text-[#777B98]">
+                    Already with you. It isn&apos;t in the balance above.
+                  </p>
+                </div>
+                <p className="shrink-0 text-lg font-semibold text-white">
+                  {fmtCurrency(upiPayments!.received_cents)}
+                </p>
+              </div>
+            )}
 
             {/* Missing setup, said once, up front */}
             {(!payoutMethods || payoutMethods.length === 0 || mustAddPan) && (
@@ -816,8 +839,7 @@ function EarningsContent() {
                     <ul className="divide-y divide-white/[0.06]">
                       {visibleSales.map((s: HostSaleDTO) => {
                         const isPending = s.Status === "pending";
-                        const isRefunded =
-                          s.Status === "cancelled" || s.Status === "refunded";
+                        const isRefunded = saleReturned(s);
                         const name = s.BuyerName || s.BuyerEmail || "Guest";
                         return (
                           <li
@@ -860,17 +882,24 @@ function EarningsContent() {
                               >
                                 +
                                 {fmtCurrency(
-                                  s.HostPayoutCents ?? s.NetEarningCents ?? 0,
+                                  s.DirectUPI
+                                    ? s.AmountCents
+                                    : (s.HostPayoutCents ??
+                                        s.NetEarningCents ??
+                                        0),
                                 )}
                               </p>
                               <p className="text-[11px] text-[#777B98]">
-                                {isRefunded
-                                  ? "Refunded"
-                                  : isPending
-                                    ? "Pending"
-                                    : (s.BoostCommissionCents ?? 0) > 0
-                                      ? `Boost −${fmtCurrency(s.BoostCommissionCents ?? 0)}`
-                                      : `Guest paid ${fmtCurrency(s.AmountCents)}`}
+                                {s.DirectUPI
+                                  ? (upiStatusText(s.UPIStatus, "host") ??
+                                    "Paid to your UPI")
+                                  : isRefunded
+                                    ? "Refunded"
+                                    : isPending
+                                      ? "Pending"
+                                      : (s.BoostCommissionCents ?? 0) > 0
+                                        ? `Boost −${fmtCurrency(s.BoostCommissionCents ?? 0)}`
+                                        : `Guest paid ${fmtCurrency(s.AmountCents)}`}
                               </p>
                             </div>
                           </li>
@@ -1092,6 +1121,8 @@ function EarningsContent() {
                     sell over ₹5 lakh a year, and are credited back to you.
                   </p>
                 </div>
+
+                <UpiCard />
 
                 <PayoutScheduleCard hostId={hostId} idToken={idToken} />
 

@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Premium Hosts (PRD: Premium Host program). Free for now, by approval: it
- * makes Myslotmate the host's marketing partner and unlocks Boost. Shows what
- * Premium includes, how Boost is charged, and the host's status, with the
+ * Boost access (PRD: Premium Host program; "premium" in the API). Free, by
+ * approval: it unlocks Boost. Opened from Promote. Shows what access includes, how Boost is charged, and the host's status, with the
  * application form when they haven't joined.
  */
 
@@ -38,7 +37,7 @@ const PERKS = [
     "Creatives made for you",
     "Up to 2 posters or reels a month, or use your own.",
   ],
-  ["Seen first", "A Premium host badge and a featured slot on the home page."],
+  ["Seen first", "A featured slot on the home page."],
   [
     "Clear reports",
     "Spend, reach, clicks and tickets day by day, plus the ad platform reports.",
@@ -63,14 +62,14 @@ export default function PremiumPage() {
 
   if (BOOST_PLAN_ENABLED && tier.isLoading)
     return <div className="min-h-screen bg-[#080914]" />;
-  // Premium is for verified hosts: free hosts see it locked, with why.
+  // Boost is for verified hosts: everyone else sees it locked, with why.
   if (BOOST_PLAN_ENABLED && !tier.isVerified)
     return (
       <main className="min-h-screen bg-[#080914] px-4 py-6 sm:px-6 md:py-10">
         <StartEarning
           applicationStatus={tier.applicationStatus}
           icon={FiZap}
-          reason="Premium is for verified hosts who sell tickets."
+          reason="Boost is for verified hosts who sell tickets."
         />
       </main>
     );
@@ -81,7 +80,7 @@ export default function PremiumPage() {
         <div className={`${card} p-8 text-center`}>
           <FiZap className="mx-auto h-6 w-6 text-[#D8B4FE]" />
           <p className="mt-3 text-sm font-semibold text-white">
-            Premium Hosts is coming soon
+            Boost is coming soon
           </p>
         </div>
       </main>
@@ -96,7 +95,7 @@ export default function PremiumPage() {
           p.status === "active"
             ? BOOST_PLAN_MOCK
               ? "Test mode: approved straight away."
-              : "You’re Premium."
+              : "You have Boost access."
             : "Application sent. We’ll email you within a day.",
         ),
       onError: (e) =>
@@ -107,11 +106,11 @@ export default function PremiumPage() {
     <div className="min-h-screen bg-[#080914]">
       <main className="mx-auto w-full max-w-[1000px] px-4 py-6 sm:px-6 md:py-10">
         <h1 className="font-outfit text-[26px] leading-tight font-semibold tracking-[-0.01em] text-white sm:text-[32px]">
-          Premium Hosts
+          Boost access
         </h1>
         <p className="mt-1 text-sm text-[#A5A8C3]">
-          Myslotmate as your marketing partner. Free to join; Boost is unlocked
-          for Premium hosts.
+          Our team runs ads for your events. Access is free, by approval; you
+          pay only when you run a Boost.
         </p>
 
         {/* Status */}
@@ -120,8 +119,7 @@ export default function PremiumPage() {
             <div className="h-16 animate-pulse rounded-xl bg-white/[0.04]" />
           ) : isError ? (
             <p className="text-sm text-white/70">
-              We couldn’t load your Premium status. Refresh the page to try
-              again.
+              We couldn’t load your Boost access. Refresh the page to try again.
             </p>
           ) : status === "active" ? (
             <div className="space-y-3">
@@ -131,7 +129,7 @@ export default function PremiumPage() {
                 >
                   <FiCheck className="h-4 w-4 text-white" />
                 </span>
-                You’re a Premium host
+                You have Boost access
               </p>
               {premium?.manager_name && (
                 <p className="flex flex-wrap items-center gap-2 text-sm text-white/75">
@@ -169,7 +167,7 @@ export default function PremiumPage() {
               )}
               {status === "removed" && premium?.remove_reason && (
                 <p className="rounded-xl bg-white/[0.04] px-3 py-2 text-sm text-white/75">
-                  Premium was switched off on your account:{" "}
+                  Boost access was switched off on your account:{" "}
                   {premium.remove_reason}
                 </p>
               )}
@@ -193,16 +191,14 @@ export default function PremiumPage() {
                 className={`flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50 ${GRADIENT}`}
               >
                 <FiZap className="h-4 w-4" />
-                {apply.isPending ? "Sending…" : "Apply for Premium, free"}
+                {apply.isPending ? "Sending…" : "Apply for Boost access, free"}
               </button>
             </div>
           )}
         </section>
 
         {/* What you get */}
-        <h2 className="mt-8 text-sm font-semibold text-white">
-          What Premium includes
-        </h2>
+        <h2 className="mt-8 text-sm font-semibold text-white">What you get</h2>
         <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PERKS.map(([t, d]) => (
             <li key={t} className={`${card} p-4`}>

@@ -47,6 +47,15 @@ export function OTPVerificationModal({
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
 
+    // A pasted or autofilled code arrives whole: spread it over the boxes.
+    if (value.length > 2) {
+      const digits = value.slice(0, 6).split("");
+      setOtp(Array.from({ length: 6 }, (_, i) => digits[i] ?? ""));
+      if (error) setError("");
+      inputRefs.current[Math.min(digits.length, 5)]?.focus();
+      return;
+    }
+
     const newOtp = [...otp];
     newOtp[index] = value.slice(-1);
     setOtp(newOtp);
@@ -131,7 +140,9 @@ export function OTPVerificationModal({
               }}
               type="text"
               inputMode="numeric"
-              maxLength={1}
+              maxLength={6}
+              autoComplete={i === 0 ? "one-time-code" : "off"}
+              aria-label={`Digit ${i + 1}`}
               value={digit}
               onChange={(e) => handleChange(i, e.target.value)}
               onKeyDown={(e) => handleKeyDown(i, e)}

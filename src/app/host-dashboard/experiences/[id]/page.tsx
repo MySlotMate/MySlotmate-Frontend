@@ -28,8 +28,20 @@ import {
 } from "~/hooks/useApi";
 import { useDragDrop } from "~/hooks/useDragDrop";
 import { useHostTier } from "~/hooks/useHostTier";
+import { useHostPro } from "~/hooks/useHostPro";
+import { ProSheet } from "~/components/host-dashboard/Pro";
+import type { ProFeature } from "~/lib/pro";
 import { VerifyToEarnSheet } from "~/components/host-dashboard/VerifyToEarn";
 import GuestPaymentCard from "~/components/host-dashboard/GuestPaymentCard";
+import { PaymentModeField } from "~/components/host-dashboard/DirectUpi";
+import {
+  errorCode,
+  paidCents,
+  paymentModeError,
+  unconfirmedUpi,
+  upiStatusLabel,
+  type PaymentMode,
+} from "~/lib/upi";
 import { FREE_HOST_LIMITS, findOffPlatformPayment } from "~/lib/hostTier";
 import {
   FiArrowLeft,
@@ -133,6 +145,7 @@ interface EventFormData {
   sessionIsWeekly: boolean;
   cancellationPolicy: string;
   payoutMode: PayoutMode;
+  paymentMode: PaymentMode;
   requiresAttendeeDetails: boolean;
   attendeeFields: string[];
   isPrivate: boolean;
@@ -419,6 +432,8 @@ function AttendeeRow({
   event: any;
 }) {
   const [downloadingTicket, setDownloadingTicket] = useState(false);
+  const amountCents =
+    attendee.direct_payment?.amount_cents ?? attendee.amount_cents;
 
   return (
     <div className="flex items-center justify-between border-t border-white/10 px-4 py-3 first:border-t-0">
@@ -446,9 +461,9 @@ function AttendeeRow({
           )}
           <p className="text-xs text-[#A5A8C3]">
             Qty: {attendee.quantity}
-            {attendee.amount_cents !== null && (
+            {amountCents !== null && (
               <span className="ml-2 text-[#777B98]">
-                ₹{(attendee.amount_cents / 100).toFixed(2)}
+                ₹{(amountCents / 100).toFixed(2)}
               </span>
             )}
           </p>
@@ -468,7 +483,8 @@ function AttendeeRow({
                     : "bg-white/[0.06] text-white"
           }`}
         >
-          {attendee.status.charAt(0).toUpperCase() + attendee.status.slice(1)}
+          {upiStatusLabel(attendee, "host") ??
+            attendee.status.charAt(0).toUpperCase() + attendee.status.slice(1)}
         </span>
         <button
           type="button"
@@ -480,7 +496,7 @@ function AttendeeRow({
               setDownloadingTicket,
             );
           }}
-          disabled={downloadingTicket}
+          disabled={downloadingTicket || unconfirmedUpi(attendee)}
           className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-[#121426] px-2 py-1 text-xs font-medium text-white/80 transition hover:border-[#A020F0] hover:text-[#D8B4FE] disabled:opacity-50"
           title="Download Ticket PDF"
         >
@@ -515,10 +531,7 @@ function SessionGroup({
     (b) => b.status !== "cancelled" && b.status !== "refunded",
   );
   const totalGuests = activeBookings.reduce((sum, b) => sum + b.quantity, 0);
-  const revenueCents = activeBookings.reduce(
-    (sum, b) => sum + (b.amount_cents ?? 0),
-    0,
-  );
+  const revenueCents = activeBookings.reduce((sum, b) => sum + paidCents(b), 0);
 
   const dateLabel = new Date(occurrenceDate).toLocaleDateString("en-US", {
     weekday: "short",
@@ -743,6 +756,7 @@ export default function EditEventPage({
     sessionIsWeekly: true,
     cancellationPolicy: "flexible",
     payoutMode: "after_event",
+    paymentMode: "platform",
     requiresAttendeeDetails: false,
     attendeeFields: [],
     isPrivate: false,
@@ -791,6 +805,8 @@ export default function EditEventPage({
     isLoading: tierLoading,
     applicationStatus,
   } = useHostTier();
+  const { locked: proLocked } = useHostPro();
+  const [proFeature, setProFeature] = useState<ProFeature | null>(null);
   // Optimistic while loading: verified hosts never see the free-host locks
   // flash, and the backend still enforces the rule.
   const isVerified = tierLoading || verifiedHost;
@@ -895,6 +911,7 @@ export default function EditEventPage({
         ),
         cancellationPolicy: event.cancellation_policy ?? "flexible",
         payoutMode: event.payout_mode ?? "after_event",
+        paymentMode: event.payment_mode ?? "platform",
         requiresAttendeeDetails: event.requires_attendee_details ?? false,
         attendeeFields: event.attendee_fields ?? [],
         isPrivate: event.is_private ?? false,
@@ -1060,7 +1077,8 @@ export default function EditEventPage({
     });
     if (problem) return problem;
     if (!isVerified) {
-      if (!form.isFree) return "Only verified hosts can sell tickets";
+      if (!form.isFree)
+        return "Paid events are for verified hosts. Get verified, or make this event free";
       if (
         form.sessionType !== "one_on_one" &&
         form.maxGroupSize > FREE_HOST_LIMITS.maxGuests
@@ -1253,9 +1271,12 @@ export default function EditEventPage({
           session_windows:
             form.sessionType === "one_on_one" ? form.sessionWindows : undefined,
           cancellation_policy: form.cancellationPolicy,
-          ...(WEEKLY_PAYOUTS_ENABLED && !form.isFree
+          ...(WEEKLY_PAYOUTS_ENABLED &&
+          !form.isFree &&
+          form.paymentMode !== "upi"
             ? { payout_mode: form.payoutMode }
             : {}),
+          ...(form.isFree ? {} : { payment_mode: form.paymentMode }),
           requires_attendee_details: form.requiresAttendeeDetails,
           attendee_fields: form.requiresAttendeeDetails
             ? form.attendeeFields
@@ -1290,7 +1311,9 @@ export default function EditEventPage({
       router.push("/host-dashboard/experiences");
     } catch (err) {
       console.error("Failed to update event:", err);
-      toast.error("Failed to update event. Please try again.");
+      toast.error(
+        paymentModeError(err) ?? "Failed to update event. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1311,7 +1334,11 @@ export default function EditEventPage({
       router.push("/host-dashboard/experiences");
     } catch (err) {
       console.error("Failed to delete event:", err);
-      toast.error("Failed to delete event. Please try again.");
+      toast.error(
+        errorCode(err) === "refunds_due"
+          ? (err as Error).message
+          : "Failed to delete event. Please try again.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1464,7 +1491,11 @@ export default function EditEventPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => updateForm("isPrivate", !form.isPrivate)}
+                    onClick={() =>
+                      proLocked && !form.isPrivate
+                        ? setProFeature("private")
+                        : updateForm("isPrivate", !form.isPrivate)
+                    }
                     title="Tap to switch"
                     className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:border-white/30"
                   >
@@ -1790,27 +1821,45 @@ export default function EditEventPage({
                   />
                   {!isVerified && (
                     <p className="px-1 text-xs leading-5 text-white/50">
-                      Free hosts can run free events for up to{" "}
+                      You can host free events now, for up to{" "}
                       {FREE_HOST_LIMITS.maxGuests} guests.{" "}
                       <button
                         type="button"
                         onClick={() => setVerifyOpen(true)}
                         className="font-semibold text-[#D8B4FE] hover:text-white"
                       >
-                        Get verified to sell tickets
+                        Get verified to charge for tickets
                       </button>
                     </p>
                   )}
                   {!form.isFree && (
-                    <GuestPaymentCard
-                      value={form}
-                      onChange={(patch) =>
-                        setForm((prev) => ({ ...prev, ...patch }))
-                      }
-                      repeating={form.scheduleType !== "one_time"}
-                      showErrors={false}
-                      passExtra={<PassHoldersPanel eventId={id} />}
-                    />
+                    <>
+                      <GuestPaymentCard
+                        value={form}
+                        onChange={(patch) =>
+                          setForm((prev) => ({ ...prev, ...patch }))
+                        }
+                        repeating={
+                          form.scheduleType !== "one_time" &&
+                          form.paymentMode !== "upi"
+                        }
+                        showErrors={false}
+                        passExtra={<PassHoldersPanel eventId={id} />}
+                      />
+                      <PaymentModeField
+                        value={form.paymentMode}
+                        onChange={(m) => updateForm("paymentMode", m)}
+                        eventId={event?.id}
+                        oneTime={
+                          form.sessionType === "group" &&
+                          form.scheduleType === "one_time"
+                        }
+                        hasPass={
+                          form.scheduleType !== "one_time" &&
+                          form.monthlyPassEnabled
+                        }
+                      />
+                    </>
                   )}
                 </Section>
 
@@ -1862,11 +1911,13 @@ export default function EditEventPage({
                       summary={refundPayoutSummary(
                         form.cancellationPolicy,
                         form.payoutMode,
+                        !form.isFree && form.paymentMode === "upi",
                       )}
                     >
                       <PayoutTimingFields
                         hostId={host?.id ?? null}
                         isFree={form.isFree}
+                        upi={!form.isFree && form.paymentMode === "upi"}
                         policy={form.cancellationPolicy}
                         mode={form.payoutMode}
                         onChange={(patch) =>
@@ -2045,6 +2096,12 @@ export default function EditEventPage({
           </div>
         </div>
       )}
+
+      <ProSheet
+        open={proFeature !== null}
+        onClose={() => setProFeature(null)}
+        feature={proFeature ?? "private"}
+      />
 
       <VerifyToEarnSheet
         open={verifyOpen}

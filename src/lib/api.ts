@@ -2,6 +2,7 @@
  * API service – axios-based, typed envelopes.
  * Every endpoint follows: { success, data, message, error }
  */
+import type { PaymentMode } from "~/lib/upi";
 import axios, { type AxiosError } from "axios";
 import { env } from "~/env";
 import { clearStoredAuth, getStoredUserId } from "~/lib/auth-storage";
@@ -545,6 +546,8 @@ export interface ApplicationStatusResponse {
       | "under_review"
       | "approved"
       | "rejected";
+    /** Which form they filled in. */
+    host_type?: "community" | "professional";
     /** Why the team turned the application down, when they said. */
     rejection_reason?: string | null;
   };
@@ -1211,6 +1214,8 @@ export interface EventDTO {
   cancellation_policy: string | null;
   /** When the host is paid for this event; absent means after the event. */
   payout_mode?: PayoutMode | null;
+  /** Where guests pay a paid event; absent means through Myslotmate. */
+  payment_mode?: PaymentMode;
   ai_suggestion: string | null;
   /** Never sent by the API any more; read it with getEventJoinLink. */
   meeting_link?: string | null;
@@ -1725,6 +1730,7 @@ export interface EventCreatePayload {
   cancellation_policy?: string;
   /** Weekly payouts force cancellation_policy to "no_refund". */
   payout_mode?: PayoutMode;
+  payment_mode?: PaymentMode;
   ai_suggestion?: string;
   meeting_link?: string;
   google_maps_url?: string;
@@ -1776,6 +1782,7 @@ export interface EventUpdatePayload {
   cancellation_policy?: string;
   /** Weekly payouts force cancellation_policy to "no_refund". */
   payout_mode?: PayoutMode;
+  payment_mode?: PaymentMode;
   meeting_link?: string;
   google_maps_url?: string;
   price_tiers?: PriceTierInput[];
@@ -2027,6 +2034,37 @@ export interface BookingDTO {
   attendee_profile?: AttendeeProfileDTO | null;
   /** Set when a monthly pass covered this seat, instead of a wallet charge. */
   pass_id?: string | null;
+  /** Set when the guest pays the host's own UPI; amount_cents is then 0, as
+   *  none of it reaches Myslotmate. See src/lib/upi.ts. */
+  direct_payment?: DirectPaymentDTO | null;
+}
+
+/** A booking's payment straight to the host's UPI. */
+export interface DirectPaymentDTO {
+  status:
+    | "waiting" // seat held, not paid yet
+    | "claimed" // guest says paid, host hasn't answered
+    | "received"
+    | "not_received" // host didn't find it; the seat was released
+    | "expired" // nobody paid in time
+    | "cancelled" // cancelled before paying
+    | "refund_due" // cancelled after paying; the host owes it back
+    | "refund_sent" // the host says they sent it back
+    | "refund_disputed" // host and guest disagree; our team decides
+    | "refunded";
+  amount_cents: number;
+  upi_id: string;
+  payee_name: string;
+  /** The 12-digit UPI transaction number the guest gave. */
+  reference: string | null;
+  expires_at: string;
+  claimed_at: string | null;
+  answered_at: string | null;
+  /** The 12-digit number of the host's refund. */
+  refund_reference: string | null;
+  refund_sent_at: string | null;
+  /** Who disagreed about the refund. Kept once our team has decided. */
+  dispute_by: "host" | "guest" | null;
 }
 
 export interface CreateBookingPayload {
@@ -2044,6 +2082,9 @@ export interface CreateBookingPayload {
   utm?: Utm;
   /** Code of the promoter link the guest last opened (lib/promoter). */
   promoter_ref?: string;
+  /** This page can show the "pay the host" step. Without it the backend
+   *  refuses bookings on direct UPI events. */
+  direct_upi?: boolean;
 }
 
 /**
@@ -2565,6 +2606,10 @@ export interface HostSaleDTO {
   OccurrenceDate: string;
   Quantity: number;
   AmountCents: number;
+  /** Paid to the host's own UPI: never part of the Myslotmate balance. */
+  DirectUPI?: boolean;
+  /** That payment's status: "received", or how far its refund is. */
+  UPIStatus?: DirectPaymentDTO["status"] | "";
   NetEarningCents: number | null;
   ServiceFeeCents: number | null;
   /** Statutory deductions stamped at confirmation (optional until backend ships). */
@@ -3223,7 +3268,7 @@ export interface FeeDocumentDTO {
   kind: "invoice" | "credit_note";
   number: string;
   issued_at: string;
-  source_type: "booking" | "pass" | "host_commission";
+  source_type: "booking" | "pass" | "host_commission" | "host_pro";
   source_id: string;
   event_id?: string;
   /** Commission invoices: the month billed, e.g. "2026-11". */
@@ -3253,7 +3298,9 @@ export function getMyFeeDocuments() {
 }
 
 /** Downloads a receipt or refund note PDF to the device. */
-export async function downloadFeeDocument(doc: FeeDocumentDTO) {
+export async function downloadFeeDocument(
+  doc: Pick<FeeDocumentDTO, "id" | "number">,
+) {
   const res = await api.request<Blob>({
     url: `/billing/documents/${doc.id}/pdf`,
     responseType: "blob",

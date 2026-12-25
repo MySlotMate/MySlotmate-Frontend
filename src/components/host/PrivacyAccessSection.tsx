@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import CodesPanel from "~/components/host/CodesPanel";
+import { ProSheet, ProTag } from "~/components/host-dashboard/Pro";
+import { useHostPro } from "~/hooks/useHostPro";
 
 export type AccessMode = "shared" | "unique";
 
@@ -84,7 +87,12 @@ export default function PrivacyAccessSection({
   onChange,
 }: Props) {
   const choice = whoCanBookOf(isPrivate, privateAccessMode);
+  // An event that is already private keeps working without Pro; only making
+  // one private is locked.
+  const locked = useHostPro().locked && !isPrivate;
+  const [proOpen, setProOpen] = useState(false);
   const pick = (key: WhoCanBook) => {
+    if (locked && key !== "anyone") return setProOpen(true);
     if (key === "anyone") onChange({ isPrivate: false });
     else
       onChange({
@@ -113,8 +121,9 @@ export default function PrivacyAccessSection({
                 : "border-white/10 bg-[#121426] hover:border-white/15"
             }`}
           >
-            <span className="block text-sm font-medium text-white">
+            <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-white">
               {opt.title}
+              {locked && opt.key !== "anyone" && <ProTag />}
             </span>
             <span className="mt-0.5 block text-xs text-[#A5A8C3]">
               {opt.desc}
@@ -122,6 +131,11 @@ export default function PrivacyAccessSection({
           </button>
         ))}
       </div>
+      <ProSheet
+        open={proOpen}
+        onClose={() => setProOpen(false)}
+        feature="private"
+      />
 
       {choice === "approve" && (
         <div className="space-y-2 rounded-lg border border-white/10 bg-[#121426] p-3">

@@ -20,9 +20,14 @@ import {
 import { CANCELLATION_POLICIES, Chip } from "./EventFormKit";
 
 /** One-line summary for the collapsed "Refunds & payout" row. */
-export function refundPayoutSummary(policy: string, mode: PayoutMode) {
+export function refundPayoutSummary(
+  policy: string,
+  mode: PayoutMode,
+  upi = false,
+) {
   const label =
     CANCELLATION_POLICIES.find((p) => p.value === policy)?.label ?? "Flexible";
+  if (upi) return `${label} · Paid straight to your UPI`;
   if (!WEEKLY_PAYOUTS_ENABLED) return label;
   return `${label} · ${mode === "weekly" ? "Paid weekly, 50% early" : "Paid after the event"}`;
 }
@@ -30,19 +35,22 @@ export function refundPayoutSummary(policy: string, mode: PayoutMode) {
 export default function PayoutTimingFields({
   hostId,
   isFree,
+  upi = false,
   policy,
   mode,
   onChange,
 }: {
   hostId: string | null;
   isFree: boolean;
+  /** Guests pay the host's UPI, so there is no payout to time. */
+  upi?: boolean;
   policy: string;
   mode: PayoutMode;
   onChange: (patch: { policy?: string; mode?: PayoutMode }) => void;
 }) {
   const idToken = useIdToken();
   const { data: elig, isLoading } = usePayoutEligibility(hostId, idToken);
-  const showTiming = WEEKLY_PAYOUTS_ENABLED && !isFree;
+  const showTiming = WEEKLY_PAYOUTS_ENABLED && !isFree && !upi;
   const weekly = showTiming && mode === "weekly";
 
   // Weekly needs the backend's yes. Unknown (no answer yet) counts as no,

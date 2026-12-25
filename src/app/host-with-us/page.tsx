@@ -4,12 +4,12 @@ import HostWithUsPage from "~/components/website/host/HostWithUsPage";
 export const metadata: Metadata = {
   title: { absolute: "Host an Event for Free in Northeast India | Myslotmate" },
   description:
-    "Host workshops, meetups, open mics, food tables, treks or one-on-one sessions in Guwahati and across Northeast India. Free to host: no fees, no commission.",
+    "Take bookings, sell tickets and check guests in from one link. For workshops, meetups, classes and one-on-one sessions in Guwahati and across Northeast India. Free to start.",
   alternates: { canonical: "/host-with-us" },
   openGraph: {
     title: "Host an event for free | Myslotmate",
     description:
-      "Share what you love with people across Northeast India. Hosting on Myslotmate is completely free.",
+      "Take bookings and get paid, all from one link. For events and one-on-one sessions.",
     url: "/host-with-us",
   },
 };

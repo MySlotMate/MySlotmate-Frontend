@@ -8,6 +8,7 @@
  */
 import { env } from "~/env";
 import type { BoostStatus, EventDTO, PayoutMode } from "~/lib/api";
+import { BOOST_AVAILABLE } from "~/lib/boostSwitch";
 
 const isProd = process.env.NODE_ENV === "production";
 
@@ -15,7 +16,8 @@ const isProd = process.env.NODE_ENV === "production";
 const flag = (v: "true" | "false" | undefined) =>
   v === "true" || (v === undefined && !isProd);
 
-export const BOOST_ENABLED = flag(env.NEXT_PUBLIC_ENABLE_BOOST);
+export const BOOST_ENABLED =
+  BOOST_AVAILABLE && flag(env.NEXT_PUBLIC_ENABLE_BOOST);
 export const WEEKLY_PAYOUTS_ENABLED = flag(
   env.NEXT_PUBLIC_ENABLE_WEEKLY_PAYOUTS,
 );

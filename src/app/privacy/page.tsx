@@ -21,7 +21,7 @@ export const metadata: Metadata = {
  * app actually does. When a new SDK or data type is added, update this page and
  * the Data safety declaration together.
  */
-const LAST_UPDATED = "15 September 2026";
+const LAST_UPDATED = "23 December 2026";
 const CONTACT_EMAIL = "myslotmate@gmail.com";
 
 interface DataRow {
@@ -65,6 +65,21 @@ const collectedDirectly: DataRow[] = [
     data: "Government ID (hosts only)",
     why: "Verifying the identity of people who run experiences.",
     required: "Required to host",
+  },
+  {
+    data: "Bank account details (hosts only)",
+    why: "Sending hosts their payouts.",
+    required: "Required for payouts",
+  },
+  {
+    data: "UPI ID and account name (hosts only)",
+    why: "Letting guests pay a host directly. Guests see both when they pay.",
+    required: "Optional",
+  },
+  {
+    data: "UPI transaction numbers",
+    why: "Matching a direct UPI payment or refund. The guest, the host and our team can see them.",
+    required: "Required for direct UPI",
   },
 ];
 
@@ -221,11 +236,17 @@ export default function PrivacyPolicyPage() {
 
         <Section id="payments" title="Payments">
           <p>
-            Card, UPI and bank details are entered directly with our payment
-            providers and never reach Myslotmate&apos;s servers. What we store
-            is the outcome: the amount, the status, and a reference number from
-            the provider, which we need for your wallet balance, host payouts,
-            refunds and our own accounting obligations.
+            When you pay through Myslotmate, your card, UPI and bank details are
+            entered directly with our payment providers and never reach our
+            servers. What we store is the outcome: the amount, the status, and a
+            reference number from the provider, which we need for your wallet
+            balance, host payouts, refunds and our own accounting obligations.
+          </p>
+          <p>
+            Some events are paid straight to the host&apos;s own UPI. You pay in
+            your UPI app, so we never see your UPI PIN or bank details. We store
+            the amount and the transaction numbers you and the host give us, to
+            confirm the booking, track any refund and settle disagreements.
           </p>
         </Section>
 

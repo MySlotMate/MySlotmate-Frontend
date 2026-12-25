@@ -11,9 +11,11 @@
  * what live hosts use. The paid-budget Boost for Premium hosts (PRD: Premium
  * Hosts and paid Boost marketing) replaces it once NEXT_PUBLIC_ENABLE_BOOST_PLAN
  * is on, and the guide follows the same switch so it never describes a Boost
- * hosts can't use yet.
+ * hosts can't use yet. While BOOST_AVAILABLE is false, both are left out.
  */
 import { env } from "~/env";
+import { BOOST_AVAILABLE } from "~/lib/boostSwitch";
+import { PRO_MONTHLY_PRICE } from "~/lib/pro";
 
 export interface GuideStep {
   /** Bold lead-in, e.g. "Pick who can book". */
@@ -44,20 +46,20 @@ const CURRENT_GUIDE: GuideSection[] = [
     where: { label: "Host dashboard", href: "/host-dashboard" },
     steps: [
       {
-        title: "Apply as a host",
-        body: "Apply as a community or a professional host. While we review your application you can already host free events.",
+        title: "Start with a free event",
+        body: "Anyone signed in can host free events, with up to 50 guests each and 3 live at a time.",
       },
       {
         title: "Get verified",
-        body: "Once approved you can sell tickets, ticket types and monthly passes, get paid to your bank, and show a Verified host badge guests trust. If an application isn't approved, you'll see why and can send it again.",
+        body: "Choose Community host (meetups, clubs, workshops) to run group events, or Professional host (coaches, teachers, therapists and other trained experts) to run group events and 1:1 sessions. Both need your government ID and a selfie; professionals also add a certificate, licence, portfolio or LinkedIn. We usually reply in 24–48 hours, or 2–5 days for professionals. Once approved you can host paid events, sell ticket types and monthly passes, withdraw your earnings to your bank, and show a Verified host badge guests trust. If we can't approve you, you'll see why and can send it again.",
       },
       {
         title: "Add how you get paid",
-        body: "In Earnings → Payout settings, add a bank account or UPI ID, and your PAN and GST details if you have them.",
+        body: "In Earnings → Payout settings, add a bank account for your payouts, and your PAN and GST details if you have them. To have guests pay you directly, add your UPI ID there too.",
       },
     ],
     tips: [
-      "Your dashboard's left menu has everything: Today, Events, Calendar, Bookings, Check-in, Messages, Requests, Earnings, Promote, Host profile and Co-hosts.",
+      "Your dashboard's left menu has everything: Today, Events, Calendar, Bookings, Check-in, Messages, Requests, Earnings, Promote, Host profile, Co-hosts and Subscription.",
     ],
   },
   {
@@ -83,12 +85,16 @@ const CURRENT_GUIDE: GuideSection[] = [
         body: "Free, one price per person, or several ticket types (for example Regular and VIP). Each ticket type can have its own seat limit per session (for example 10 VIP seats); leave it blank for no limit. You can also sell a monthly pass: a set number of sessions for one price.",
       },
       {
+        title: "Where does the money go?",
+        body: "For a paid event, choose Through Myslotmate (tickets and refunds are automatic, and you're paid after the event) or Straight to my UPI (guests pay you directly). You can't change this once guests have booked.",
+      },
+      {
         title: "Who can book?",
         body: "Anyone; People I approve (guests send a request and you accept it); or People with a code. With a code, pick one code for everyone (type it or generate it), or single-use codes, one per guest, made right there once the experience is saved. These codes only let guests in; they pay the normal price.",
       },
       {
         title: "Refunds & payout",
-        body: "Pick how refunds work for guests: Flexible, Moderate, Strict or No refunds. Guests see it before they book. If you cancel an event, every guest is refunded in full.",
+        body: "Pick how refunds work for guests. Flexible: full refund up to 24 hours before. Moderate: full refund up to 5 days before. Strict and No refunds: no refund if a guest cancels. Guests see it before they book. If you cancel an event, every guest gets a full refund. We send it if they paid through Myslotmate; you send it if they paid your UPI.",
       },
       {
         title: "Language & level",
@@ -96,7 +102,7 @@ const CURRENT_GUIDE: GuideSection[] = [
       },
     ],
     tips: [
-      "Guests pay your ticket price plus Myslotmate's booking fee. Hosts pay nothing to list.",
+      "Guests pay your ticket price plus Myslotmate's booking fee. There's no booking fee when they pay your UPI. Hosts pay nothing to list.",
       "Changed a ticket's price after people booked? Their bookings keep the price they paid.",
     ],
   },
@@ -156,12 +162,55 @@ const CURRENT_GUIDE: GuideSection[] = [
       },
       {
         title: "Walk-ins",
-        body: "In Events, use On-spot booking to book a guest at the door. They get their ticket on WhatsApp, or you can download it and share it.",
+        body: "In Events, use On-spot booking to book a guest at the door. They get their ticket on WhatsApp, or you can download it and share it. It isn't available on events paid straight to your UPI.",
       },
       {
         title: "Messages and Co-hosts",
         body: "Talk to your guests, and invite co-hosts to help run an event from its edit page, by email. Co-hosts can manage the event; earnings stay with you unless you let them withdraw. Not on Myslotmate yet? They get an email, and the invite waits until they become a host with that email.",
       },
+    ],
+  },
+  {
+    id: "direct-upi",
+    title: "Direct UPI: guests pay you",
+    summary:
+      "Guests pay your own UPI, so you get the money right away and they pay no booking fee. You confirm each payment and send any refunds.",
+    where: {
+      label: "Earnings → Payout settings",
+      href: "/host-dashboard/earnings",
+    },
+    badge: "Pro",
+    steps: [
+      {
+        title: "Add your UPI ID",
+        body: "Go to Earnings → Payout settings. Enter your UPI ID and the name on the account, then scan the QR code with any UPI app to check it shows your name. Changing it later needs a code sent to your phone.",
+      },
+      {
+        title: "Turn it on for an event",
+        body: "Under How do guests pay?, choose Straight to my UPI. Your first one-time event is free to try. After that, or for repeating events, you need Pro.",
+      },
+      {
+        title: "The guest pays",
+        body: "We hold their seat for 15 minutes. They pay your UPI, then send us the 12-digit transaction number.",
+      },
+      {
+        title: "Confirm the payment",
+        body: "Find that number in your UPI app first, then tap Received on Today or Bookings. The guest gets their ticket when you do. Tap Not received if you can't find it, and their seat opens up again. Please answer within 12 hours; after that our team steps in.",
+      },
+      {
+        title: "Send refunds",
+        body: "If a refund is due, send the same amount back from your UPI app within 3 days. Tap I've sent it and enter the refund's transaction number. The guest then tells us whether it arrived.",
+      },
+      {
+        title: "If something doesn't match",
+        body: "Asked to refund money you never got? Tap I never got it. If you and the guest disagree, our team checks with both of you and decides.",
+      },
+    ],
+    tips: [
+      "Don't rely on a guest's screenshot. Check that the money is in your account before you tap Received.",
+      "If a refund is more than 3 days late, new bookings on your UPI events pause until you send it.",
+      "Monthly passes, On-spot booking and guest list upload need payment through Myslotmate.",
+      "This money never passes through us, so it isn't in your payouts. Keep your own records for tax.",
     ],
   },
   {
@@ -172,20 +221,20 @@ const CURRENT_GUIDE: GuideSection[] = [
     steps: [
       {
         title: "Sales",
-        body: "Every booking with what the guest paid and what you earn from it.",
+        body: "Every booking with what the guest paid and what you earn from it. Payments to your own UPI are marked, and aren't part of your balance.",
       },
       {
         title: "Payouts",
-        body: "Money sent to your bank or UPI, and what you can withdraw now.",
+        body: "Money sent to your bank, and what you can withdraw now.",
       },
       {
         title: "Payout settings",
-        body: "Your bank account or UPI, your PAN and GST details, your monthly statement and your Marketing Boost invoices.",
+        body: "Your bank account, the UPI ID guests pay directly, your PAN and GST details, your monthly statement and your Marketing Boost invoices.",
       },
     ],
     tips: [
       "You keep your full ticket price. Where the law requires it, tax (TCS/TDS) is withheld and shown in your statement.",
-      "When a guest is refunded, that booking's earnings are taken back.",
+      "When we refund a guest, that booking's earnings are taken back.",
     ],
   },
   {
@@ -285,8 +334,39 @@ const CURRENT_GUIDE: GuideSection[] = [
       },
       {
         title: "Your guests' receipts",
-        body: "Guests get a receipt for Myslotmate's booking fee with their booking, by email and in their bookings. You don't need to issue anything for it.",
+        body: "Guests get a receipt for Myslotmate's booking fee with their booking, by email and in their bookings. You don't need to issue anything for it. When guests pay your UPI there's no booking fee, so there's no receipt from us.",
       },
+    ],
+  },
+  {
+    id: "pro",
+    title: "Free and Pro",
+    summary: `Hosting is free. Pro adds more tools for ${PRO_MONTHLY_PRICE} a month, GST included.`,
+    where: { label: "Subscription", href: "/host-dashboard/subscription" },
+    steps: [
+      {
+        title: "What Pro adds",
+        body: "Direct UPI payments, co-hosting, codes and offers, invite-only events (a code, or you approve each guest) and booking many guests at once from an Excel sheet.",
+      },
+      {
+        title: "Buy it",
+        body: "Open Subscription and pick monthly or yearly. A year costs less than 12 months. Then choose Renew automatically, which you approve once in your UPI app or with a card, or Pay once. Pro turns on straight away.",
+      },
+      {
+        title: "Automatic renewal",
+        body: "The same amount is taken every month or year until you turn it off, and your bank tells you before each payment. If a payment fails, we try again for a few days while Pro stays on. If you turn it on while you still have Pro, the first payment is on the day your paid time ends.",
+      },
+      {
+        title: "Turn it off",
+        body: "Open Subscription and choose Turn off automatic renewal. You keep Pro until the date you've paid for, and nothing more is taken.",
+      },
+      {
+        title: "When Pro ends",
+        body: "If Pro isn't renewed, events, codes and co-hosts you already set up still work, including events paid to your UPI; you just can't add new ones.",
+      },
+    ],
+    tips: [
+      "Pro doesn't replace verification: to charge guests you still need to be a verified host, on either plan.",
     ],
   },
   {
@@ -311,28 +391,28 @@ const CURRENT_GUIDE: GuideSection[] = [
 
 const PREMIUM_SECTION: GuideSection = {
   id: "premium",
-  title: "Premium Hosts: Myslotmate as your marketing partner",
+  title: "Boost access: Myslotmate as your marketing partner",
   summary:
-    "Free to join, by approval. Premium unlocks Boost and gives you a named campaign manager.",
-  where: { label: "Premium", href: "/host-dashboard/premium" },
+    "Free, by approval. It unlocks Boost and gives you a named campaign manager.",
+  where: { label: "Promote → Boost access", href: "/host-dashboard/premium" },
   badge: "New",
   steps: [
     {
       title: "Apply, free",
-      body: "Open Premium in your dashboard and tell us a little about your events. Any approved host can apply.",
+      body: "Open Promote in your dashboard, choose Get Boost access and tell us a little about your events. Any approved host can apply.",
     },
     {
       title: "We review it",
-      body: "Our team usually replies within a day. Once approved, you get a named campaign manager, shown on your Premium page with their contact.",
+      body: "Our team usually replies within a day. Once approved, you get a named campaign manager, shown on your Boost access page with their contact.",
     },
     {
       title: "What you get",
-      body: "Boost for your events, same-day review of your Boost plans, up to 2 posters or reels a month made by our team, a Premium host badge and a featured slot on the home page.",
+      body: "Boost for your events, same-day review of your Boost plans, up to 2 posters or reels a month made by our team, and a featured slot on the home page.",
     },
   ],
   tips: [
-    "Premium itself costs nothing. With Boost you pay only the ad budget you choose and a fee on the tickets it sells.",
-    "If Premium is removed from your account, we tell you why. A Boost that's already live runs to its end date.",
+    "Boost access itself costs nothing. With Boost you pay only the ad budget you choose and a fee on the tickets it sells.",
+    "If Boost access is removed from your account, we tell you why. A Boost that's already live runs to its end date.",
   ],
 };
 
@@ -340,13 +420,13 @@ const PLAN_BOOST_SECTION: GuideSection = {
   id: "boost",
   title: "Marketing Boost: ads that sell your tickets",
   summary:
-    "For Premium hosts. You pay the ad budget upfront and all of it goes into your ads; we take a fee only on tickets sold while the Boost runs.",
+    "For hosts with Boost access. You pay the ad budget upfront and all of it goes into your ads; we take a fee only on tickets sold while the Boost runs.",
   where: { label: "Promote", href: "/host-dashboard/promote" },
-  badge: "Premium",
+  badge: "By approval",
   steps: [
     {
       title: "Check your event qualifies",
-      body: "You're a Premium host, verified, with a payout method added. The event is paid and published, its next date is at least 10 days away, its refund policy is Moderate, Strict or No refunds (not Flexible), and it has at least 10 unsold tickets.",
+      body: "You're verified and have Boost access, with a payout method added. The event is paid and published, its next date is at least 10 days away, its refund policy is Moderate, Strict or No refunds (not Flexible), and it has at least 10 unsold tickets.",
     },
     {
       title: "Plan it",
@@ -417,6 +497,28 @@ function withBoostPlan(guide: GuideSection[]): GuideSection[] {
   });
 }
 
-export const HOST_GUIDE: GuideSection[] = BOOST_PLAN_ON
-  ? withBoostPlan(CURRENT_GUIDE)
-  : CURRENT_GUIDE;
+/** The guide while Boost is off: no Boost section, step or mention. */
+function withoutBoost(guide: GuideSection[]): GuideSection[] {
+  return guide
+    .filter((s) => s.id !== "boost")
+    .map((s) => ({
+      ...s,
+      tips: s.tips?.map((t) => t.replace("Earnings, Promote, ", "Earnings, ")),
+      summary: s.summary.replace(" and Boost invoices", ""),
+      steps: s.steps
+        .filter((st) => st.title !== "Marketing Boost invoices")
+        .map((st) => ({
+          ...st,
+          body: st.body.replace(
+            ", your monthly statement and your Marketing Boost invoices.",
+            " and your monthly statement.",
+          ),
+        })),
+    }));
+}
+
+export const HOST_GUIDE: GuideSection[] = !BOOST_AVAILABLE
+  ? withoutBoost(CURRENT_GUIDE)
+  : BOOST_PLAN_ON
+    ? withBoostPlan(CURRENT_GUIDE)
+    : CURRENT_GUIDE;

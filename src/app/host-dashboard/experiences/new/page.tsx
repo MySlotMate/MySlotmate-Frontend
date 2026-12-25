@@ -45,8 +45,13 @@ import {
 } from "~/hooks/useApi";
 import { useContentModeration } from "~/hooks/useContentModeration";
 import { useHostTier } from "~/hooks/useHostTier";
+import { useHostPro } from "~/hooks/useHostPro";
+import { ProSheet, ProTag } from "~/components/host-dashboard/Pro";
+import type { ProFeature } from "~/lib/pro";
 import { VerifyToEarnSheet } from "~/components/host-dashboard/VerifyToEarn";
 import GuestPaymentCard from "~/components/host-dashboard/GuestPaymentCard";
+import { PaymentModeField } from "~/components/host-dashboard/DirectUpi";
+import { paymentModeError, type PaymentMode } from "~/lib/upi";
 import {
   accessPayload,
   firstProblem,
@@ -84,6 +89,7 @@ import {
   FiUser,
   FiMessageCircle,
   FiShield,
+  FiLink,
 } from "react-icons/fi";
 import {
   LuLanguages,
@@ -160,6 +166,7 @@ interface FormData {
   sessionIsWeekly: boolean;
   cancellationPolicy: string;
   payoutMode: PayoutMode;
+  paymentMode: PaymentMode;
   // Attendee details
   requiresAttendeeDetails: boolean;
   attendeeFields: string[];
@@ -569,7 +576,7 @@ function PreviewCard({ form }: { form: FormData }) {
       : form.cancellationPolicy === "moderate"
         ? "Free cancellation up to 5 days before the experience."
         : form.cancellationPolicy === "strict"
-          ? "50% refund up to 1 week before the experience."
+          ? "No refund if a guest cancels."
           : form.cancellationPolicy === "no_refund"
             ? "This experience is non-refundable once booked."
             : "Standard cancellation policy applies.";
@@ -811,12 +818,12 @@ function SuccessModal({
           />
         </div>
         <h2 className="mb-2 text-2xl font-bold text-white">
-          {isDraft ? "Draft Saved" : "Your Experience is Live! 🎉"}
+          {isDraft ? "Draft saved" : "Your event is live. Now share it."}
         </h2>
         <p className="mb-6 text-[#A5A8C3]">
           {isDraft
             ? "Your draft is safe. Pick it up from the Drafts tab in My Experiences whenever you're ready to finish it."
-            : "Congratulations! Your experience has been published and is now visible to guests."}
+            : "Send your link to your guests on WhatsApp or Instagram. They can book and get their ticket from it."}
         </p>
         <div className="flex flex-col gap-3">
           <button
@@ -827,6 +834,17 @@ function SuccessModal({
           </button>
           {!isDraft && (
             <>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Book your spot: ${window.location.origin}/experience/${experienceSlug}`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-white/[0.06] py-3 font-medium transition hover:bg-white/10"
+              >
+                <FiShare2 size={18} />
+                Share on WhatsApp
+              </a>
               <button
                 onClick={() => {
                   const url = `${window.location.origin}/experience/${experienceSlug}`;
@@ -835,8 +853,8 @@ function SuccessModal({
                 }}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-white/[0.06] py-3 font-medium transition hover:bg-white/10"
               >
-                <FiShare2 size={18} />
-                Share Experience
+                <FiLink size={18} />
+                Copy link
               </button>
               <button
                 onClick={() => router.push(`/experience/${experienceSlug}`)}
@@ -942,6 +960,7 @@ export default function CreateExperiencePage() {
     sessionIsWeekly: true,
     cancellationPolicy: "flexible",
     payoutMode: "after_event",
+    paymentMode: "platform",
     requiresAttendeeDetails: false,
     attendeeFields: [],
     isPrivate: false,
@@ -1043,9 +1062,11 @@ export default function CreateExperiencePage() {
     applicationStatus,
     isLoading: tierLoading,
   } = useHostTier();
+  const { locked: proLocked } = useHostPro();
+  const [proFeature, setProFeature] = useState<ProFeature | null>(null);
   // Free-host UI (locks, notes) only once the tier is known.
   const showFreeHostUi = !tierLoading && !isVerified;
-  // Only certified (professional) hosts may offer 1:1 sessions.
+  // Only professional hosts may run 1:1 sessions.
   const isProfessional = Boolean(host?.is_professional);
   const [verifyOpen, setVerifyOpen] = useState(false);
   // Why the verify sheet opened; the sheet's own default when unset.
@@ -1348,7 +1369,7 @@ export default function CreateExperiencePage() {
       }
       if (!asDraft && activeEventCount >= FREE_HOST_LIMITS.maxActiveEvents) {
         setVerifyReason(
-          `Free hosts can have ${FREE_HOST_LIMITS.maxActiveEvents} live events at a time. Save this one as a draft, or get verified to host more.`,
+          `You can have ${FREE_HOST_LIMITS.maxActiveEvents} live events at a time until you’re verified. Save this one as a draft, or get verified to host more.`,
         );
         setVerifyOpen(true);
         return;
@@ -1469,7 +1490,8 @@ export default function CreateExperiencePage() {
         host_id: host.id,
         title: form.title.trim(),
         hook_line: hookLineWithFallback(form),
-        mood: form.mood,
+        // A draft may have no category yet; the backend refuses "".
+        mood: form.mood || undefined,
         description: form.description.trim(),
         cover_image_url: coverImageUrl,
         gallery_urls: galleryUrls.length > 0 ? galleryUrls : undefined,
@@ -1515,9 +1537,10 @@ export default function CreateExperiencePage() {
             ? form.recurrenceRule
             : undefined,
         cancellation_policy: form.cancellationPolicy,
-        ...(WEEKLY_PAYOUTS_ENABLED && !form.isFree
+        ...(WEEKLY_PAYOUTS_ENABLED && !form.isFree && form.paymentMode !== "upi"
           ? { payout_mode: form.payoutMode }
           : {}),
+        ...(form.isFree ? {} : { payment_mode: form.paymentMode }),
         requires_attendee_details: form.requiresAttendeeDetails,
         attendee_fields: form.requiresAttendeeDetails
           ? form.attendeeFields
@@ -1553,9 +1576,10 @@ export default function CreateExperiencePage() {
     } catch (err) {
       console.error("Failed to create experience:", err);
       toast.error(
-        err instanceof Error && err.message
-          ? err.message
-          : "Failed to create experience. Please try again.",
+        paymentModeError(err) ??
+          (err instanceof Error && err.message
+            ? err.message
+            : "Failed to create experience. Please try again."),
       );
     } finally {
       setIsSubmitting(false);
@@ -1696,7 +1720,11 @@ export default function CreateExperiencePage() {
                   <div className="rounded-2xl border border-dashed border-white/15 p-3.5">
                     <button
                       type="button"
-                      onClick={() => void handleSubmit(true)}
+                      onClick={() =>
+                        proLocked
+                          ? setProFeature("cohosts")
+                          : void handleSubmit(true)
+                      }
                       disabled={isSubmitting}
                       className="flex w-full items-center gap-3 text-left disabled:opacity-60"
                     >
@@ -1704,8 +1732,8 @@ export default function CreateExperiencePage() {
                         <FiUserPlus size={16} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-sm font-semibold text-white">
-                          Add co-hosts
+                        <span className="flex items-center gap-2 text-sm font-semibold text-white">
+                          Add co-hosts {proLocked && <ProTag />}
                         </span>
                         <span className="block text-xs text-white/45">
                           Saves a draft first, then invite people to host with
@@ -1720,11 +1748,16 @@ export default function CreateExperiencePage() {
 
             {/* Right — laid out like the finished event page, typed into directly */}
             <div className="min-w-0 space-y-7">
-              {/* Pills: who can see it, and (professional hosts) event or 1:1 */}
+              {/* Pills: who can see it, and event or 1:1. A verified community host can't run 1:1s, so
+                  they don't see the choice. */}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => updateForm("isPrivate", !form.isPrivate)}
+                  onClick={() =>
+                    proLocked && !form.isPrivate
+                      ? setProFeature("private")
+                      : updateForm("isPrivate", !form.isPrivate)
+                  }
                   title="Tap to switch"
                   className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[13px] font-medium text-white transition hover:border-white/30"
                 >
@@ -1737,7 +1770,7 @@ export default function CreateExperiencePage() {
                     ? whoCanBookLabel(true, form.privateAccessMode)
                     : "Anyone can book"}
                 </button>
-                {isProfessional && (
+                {!tierLoading && (isProfessional || !isVerified) && (
                   <div className="flex rounded-full border border-white/15 bg-white/[0.04] p-0.5 text-[13px] font-medium">
                     {(
                       [
@@ -1749,6 +1782,13 @@ export default function CreateExperiencePage() {
                         key={key}
                         type="button"
                         onClick={() => {
+                          if (key === "one_on_one" && !isProfessional) {
+                            setVerifyReason(
+                              "1:1 sessions are for professional hosts. Choose Professional host when you apply.",
+                            );
+                            setVerifyOpen(true);
+                            return;
+                          }
                           updateForm("sessionType", key);
                           updateForm(
                             "scheduleType",
@@ -1756,13 +1796,16 @@ export default function CreateExperiencePage() {
                           );
                           updateForm("isRecurring", false);
                         }}
-                        className={`rounded-full px-3 py-1 transition ${
+                        className={`flex items-center gap-1.5 rounded-full px-3 py-1 transition ${
                           form.sessionType === key
                             ? // Not `bg-white`: .msm-dark-form remaps that to a dark fill.
                               "bg-[#ffffff] text-[#080914] shadow-sm"
                             : "text-white/65 hover:text-white"
                         }`}
                       >
+                        {key === "one_on_one" && !isProfessional && (
+                          <Lock className="h-3.5 w-3.5" />
+                        )}
                         {label}
                       </button>
                     ))}
@@ -2225,26 +2268,43 @@ export default function CreateExperiencePage() {
                   />
                   {showFreeHostUi && (
                     <p className="px-1 text-xs leading-5 text-white/50">
-                      Free hosts can run free events for up to{" "}
+                      You can host free events now, for up to{" "}
                       {FREE_HOST_LIMITS.maxGuests} guests.{" "}
                       <button
                         type="button"
                         onClick={() => setVerifyOpen(true)}
                         className="font-semibold text-[#D8B4FE] hover:text-white"
                       >
-                        Get verified to sell tickets
+                        Get verified to charge for tickets
                       </button>
                     </p>
                   )}
                   {!form.isFree && (
-                    <GuestPaymentCard
-                      value={form}
-                      onChange={(patch) =>
-                        setForm((prev) => ({ ...prev, ...patch }))
-                      }
-                      repeating={form.scheduleType !== "one_time"}
-                      showErrors={showErrors}
-                    />
+                    <>
+                      <GuestPaymentCard
+                        value={form}
+                        onChange={(patch) =>
+                          setForm((prev) => ({ ...prev, ...patch }))
+                        }
+                        repeating={
+                          form.scheduleType !== "one_time" &&
+                          form.paymentMode !== "upi"
+                        }
+                        showErrors={showErrors}
+                      />
+                      <PaymentModeField
+                        value={form.paymentMode}
+                        onChange={(m) => updateForm("paymentMode", m)}
+                        oneTime={
+                          form.sessionType === "group" &&
+                          form.scheduleType === "one_time"
+                        }
+                        hasPass={
+                          form.scheduleType !== "one_time" &&
+                          form.monthlyPassEnabled
+                        }
+                      />
+                    </>
                   )}
                 </Section>
               </section>
@@ -2283,11 +2343,13 @@ export default function CreateExperiencePage() {
                     summary={refundPayoutSummary(
                       form.cancellationPolicy,
                       form.payoutMode,
+                      !form.isFree && form.paymentMode === "upi",
                     )}
                   >
                     <PayoutTimingFields
                       hostId={host?.id ?? null}
                       isFree={form.isFree}
+                      upi={!form.isFree && form.paymentMode === "upi"}
                       policy={form.cancellationPolicy}
                       mode={form.payoutMode}
                       onChange={(patch) =>
@@ -2502,6 +2564,12 @@ export default function CreateExperiencePage() {
             `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
           );
         }}
+      />
+
+      <ProSheet
+        open={proFeature !== null}
+        onClose={() => setProFeature(null)}
+        feature={proFeature ?? "private"}
       />
 
       <VerifyToEarnSheet

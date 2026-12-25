@@ -2,6 +2,7 @@
 import { formatIST } from "./datetime";
 import { currentAuthHeader } from "~/lib/api";
 import { pdfSafe } from "./pdfText";
+import { paidCents } from "./upi";
 import { toast } from "sonner";
 import { env } from "~/env";
 
@@ -616,7 +617,7 @@ export async function renderTicketDoc(
       guests: Number(booking?.quantity ?? 1) || 1,
       guestName,
       bookingId: booking?.id ? String(booking.id) : null,
-      amountCents: Number(booking?.amount_cents ?? 0) || 0,
+      amountCents: (booking ? paidCents(booking) : 0) || 0,
       terms: pdfSafe(event?.terms_and_conditions),
     },
     { cover, qr, logoWhite, logoMark },

@@ -30,6 +30,7 @@ import { computeBadges, type BadgeState, type Moment } from "~/lib/badges";
 import * as components from "~/components";
 import EventPhotos from "~/components/profile/EventPhotos";
 import Milestones, { BadgeSheet } from "~/components/profile/Milestones";
+import { isUpiRefund, unconfirmedUpi, upiStatusLabel } from "~/lib/upi";
 import { refundDueOnCancel } from "~/lib/cancellationPolicy";
 import FeeReceiptButton, {
   feeDocumentLabel,
@@ -68,7 +69,8 @@ interface BookingWithEvent {
 const placeOf = (e: EventDTO) =>
   e.is_online ? "Online" : (e.location ?? "TBA");
 
-function StatusPill({ status }: { status: BookingDTO["status"] }) {
+function StatusPill({ booking }: { booking: BookingDTO }) {
+  const { status } = booking;
   const style =
     status === "confirmed"
       ? "bg-emerald-500/15 text-emerald-300"
@@ -79,8 +81,28 @@ function StatusPill({ status }: { status: BookingDTO["status"] }) {
     <span
       className={`w-fit rounded-md px-2 py-1 text-[10px] leading-none font-bold tracking-wider uppercase ${style}`}
     >
-      {status}
+      {upiStatusLabel(booking, "guest") ?? status}
     </span>
+  );
+}
+
+/** A cancelled booking, with where its money stands when it was paid by UPI. */
+function CancelledRow({ booking, event }: BookingWithEvent) {
+  return (
+    <Link
+      href={
+        unconfirmedUpi(booking)
+          ? `/bookings/${booking.id}/pay`
+          : `/experience/${event.slug}`
+      }
+      className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${CARD}`}
+    >
+      <span className="truncate text-white/75">{event.title}</span>
+      <span className="flex shrink-0 items-center gap-3 text-xs text-white/45">
+        {formatIST(booking.occurrence_date, "MMM d")}
+        <StatusPill booking={booking} />
+      </span>
+    </Link>
   );
 }
 
@@ -124,7 +146,7 @@ function UpcomingCard({
       </Link>
       {/* Phones show two cards per row, so everything below is tighter there. */}
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <StatusPill status={booking.status} />
+        <StatusPill booking={booking} />
         <h3 className="font-outfit mt-2 line-clamp-2 text-[14px] leading-5 font-semibold text-white sm:mt-2.5 sm:text-[15px]">
           {event.title}
         </h3>
@@ -195,20 +217,31 @@ function UpcomingCard({
         </div>
 
         <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={onTicket}
-            disabled={booking.status !== "confirmed" || downloading}
-            title={
-              booking.status === "confirmed"
-                ? "Download ticket"
-                : "Ticket is ready once the booking is confirmed"
-            }
-            className="flex h-9 items-center justify-center gap-2 rounded-xl bg-[#1B1C33] text-[13px] font-medium text-white transition hover:bg-[#232445] disabled:opacity-50 sm:h-10 sm:text-sm"
-          >
-            <LuQrCode className="h-4 w-4" />
-            {downloading ? "Preparing…" : "QR Ticket"}
-          </button>
+          {unconfirmedUpi(booking) ? (
+            <Link
+              href={`/bookings/${booking.id}/pay`}
+              className="flex h-9 items-center justify-center rounded-xl bg-[#1B1C33] text-[13px] font-medium text-white transition hover:bg-[#232445] sm:h-10 sm:text-sm"
+            >
+              {booking.direct_payment?.status === "waiting"
+                ? "Pay the host"
+                : "Check payment"}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={onTicket}
+              disabled={booking.status !== "confirmed" || downloading}
+              title={
+                booking.status === "confirmed"
+                  ? "Download ticket"
+                  : "Ticket is ready once the booking is confirmed"
+              }
+              className="flex h-9 items-center justify-center gap-2 rounded-xl bg-[#1B1C33] text-[13px] font-medium text-white transition hover:bg-[#232445] disabled:opacity-50 sm:h-10 sm:text-sm"
+            >
+              <LuQrCode className="h-4 w-4" />
+              {downloading ? "Preparing…" : "QR Ticket"}
+            </button>
+          )}
           <Link
             href={`/experience/${event.slug}`}
             className={`flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold sm:h-10 sm:text-sm ${GRADIENT_BTN}`}
@@ -731,6 +764,10 @@ export default function ActivitiesPage() {
       booking.status === "refunded" ||
       Boolean(booking.cancelled_at),
   );
+  const openRefunds = cancelled.filter(
+    ({ booking: { direct_payment: p } }) =>
+      isUpiRefund(p?.status) && p?.status !== "refunded",
+  );
 
   const moments: Moment[] = useMemo(
     () =>
@@ -810,6 +847,17 @@ export default function ActivitiesPage() {
   const cancelRefunds = cancelAmountCents <= 0 || cancelInWindow;
   // Only money coming back needs a destination.
   const showRefundPicker = cancelAmountCents > 0 && cancelInWindow;
+  // Paid straight to the host: the host sends it back, not Myslotmate. A
+  // payment they haven't confirmed yet is owed back whatever the policy.
+  const cancelUpi = cancelTarget?.booking.direct_payment;
+  const cancelUpiNote = !cancelUpi
+    ? null
+    : cancelUpi.status === "claimed" ||
+        (cancelUpi.status === "received" && cancelInWindow)
+      ? `The host sends your ₹${(cancelUpi.amount_cents / 100).toLocaleString("en-IN")} back to you, as you paid them directly.`
+      : cancelUpi.status === "received"
+        ? `No refund under this ${cancelNoun}'s cancellation policy.`
+        : "You haven't paid yet, so there's nothing to refund.";
   const cancelRupees = `₹${(cancelAmountCents / 100).toLocaleString("en-IN")}`;
 
   const handleCancelBooking = async () => {
@@ -827,17 +875,19 @@ export default function ActivitiesPage() {
           ? "refunded to your card (may take 5–7 working days)"
           : "refunded to your wallet";
       toast.success(
-        cancelIsPass
-          ? cancelInWindow
-            ? cancelAmountCents > 0
-              ? `Booking cancelled. The session is back on your pass and ${cancelRupees} is ${refundWhere}.`
-              : "Booking cancelled. The session is back on your pass."
-            : `Booking cancelled. Under this ${cancelNoun}'s cancellation policy, the pass session stays used.`
-          : !cancelRefunds
-            ? `Booking cancelled. No refund under this ${cancelNoun}'s cancellation policy.`
-            : cancelAmountCents <= 0
-              ? "Booking cancelled."
-              : `Booking cancelled. ${cancelRupees} ${refundWhere}.`,
+        cancelUpiNote
+          ? `Booking cancelled. ${cancelUpiNote}`
+          : cancelIsPass
+            ? cancelInWindow
+              ? cancelAmountCents > 0
+                ? `Booking cancelled. The session is back on your pass and ${cancelRupees} is ${refundWhere}.`
+                : "Booking cancelled. The session is back on your pass."
+              : `Booking cancelled. Under this ${cancelNoun}'s cancellation policy, the pass session stays used.`
+            : !cancelRefunds
+              ? `Booking cancelled. No refund under this ${cancelNoun}'s cancellation policy.`
+              : cancelAmountCents <= 0
+                ? "Booking cancelled."
+                : `Booking cancelled. ${cancelRupees} ${refundWhere}.`,
       );
       setActiveCancelBookingId(null);
       setRefundDestination("wallet");
@@ -967,6 +1017,23 @@ export default function ActivitiesPage() {
                     }
                     downloadingTicketId={downloadingTicketId}
                   />
+                  {/* Money still on its way back shouldn't be tucked away. */}
+                  {openRefunds.length > 0 && (
+                    <section className="mb-6 max-w-3xl">
+                      <h2 className="mb-3 text-sm font-semibold text-white/75">
+                        Refunds in progress
+                      </h2>
+                      <div className="flex flex-col gap-2">
+                        {openRefunds.map(({ booking, event }) => (
+                          <CancelledRow
+                            key={booking.id}
+                            booking={booking}
+                            event={event}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  )}
                   {upcoming.length > 0 ? (
                     <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
                       {upcoming.map(({ booking, event }) => (
@@ -1018,19 +1085,11 @@ export default function ActivitiesPage() {
                       </summary>
                       <div className="mt-3 flex flex-col gap-2">
                         {cancelled.map(({ booking, event }) => (
-                          <Link
+                          <CancelledRow
                             key={booking.id}
-                            href={`/experience/${event.slug}`}
-                            className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${CARD}`}
-                          >
-                            <span className="truncate text-white/75">
-                              {event.title}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-3 text-xs text-white/45">
-                              {formatIST(booking.occurrence_date, "MMM d")}
-                              <StatusPill status={booking.status} />
-                            </span>
-                          </Link>
+                            booking={booking}
+                            event={event}
+                          />
                         ))}
                       </div>
                     </details>
@@ -1140,6 +1199,11 @@ export default function ActivitiesPage() {
               notify the host and may be subject to cancellation policies.
             </p>
 
+            {cancelUpiNote && (
+              <p className="mb-6 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">
+                {cancelUpiNote}
+              </p>
+            )}
             {cancelIsPass && cancelInWindow && (
               <p className="mb-6 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">
                 This session goes back on your monthly pass, so you can use it

@@ -36,6 +36,7 @@ import {
   type PlanBoostDTO,
   type TopUpPayload,
 } from "~/lib/boostPlan";
+import { loadRazorpay } from "~/lib/razorpay";
 import { DatePill } from "~/components/host-dashboard/DateTimePills";
 import { CHANNELS, GRADIENT, Note, RateRows, Shell, Stat } from "./parts";
 import BoostCreatives from "./BoostCreatives";
@@ -56,21 +57,10 @@ const PREMIUM_PERKS = [
   "Our team plans and runs ads for your events on Instagram, Facebook, Google and WhatsApp",
   "A named campaign manager, and same-day review of your plans",
   "Up to 2 posters or reels a month made by our team",
-  "A Premium host badge and a featured slot on the home page",
+  "A featured slot on the home page",
 ];
 
 // ─── Razorpay ────────────────────────────────────────────────────────────────
-
-function loadRazorpay() {
-  return new Promise<void>((resolve, reject) => {
-    if (typeof window !== "undefined" && "Razorpay" in window) return resolve();
-    const s = document.createElement("script");
-    s.src = "https://checkout.razorpay.com/v1/checkout.js";
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("Couldn't load the payment window."));
-    document.body.appendChild(s);
-  });
-}
 
 /** Pays the budget or a top-up: Razorpay, or a confirm on the stand-in. */
 function usePay() {
@@ -213,21 +203,21 @@ function Locked({
   return (
     <div className="space-y-3">
       <p className="flex items-center gap-2 text-sm font-semibold text-white">
-        <FiLock className="h-4 w-4 text-[#D8B4FE]" /> Boost is for Premium hosts
+        <FiLock className="h-4 w-4 text-[#D8B4FE]" /> Get Boost access
       </p>
       {status === "applied" ? (
         <p className="text-sm text-white/70">
-          Your Premium application is with our team. We’ll email you as soon as
-          it’s approved, usually within a day.
+          Your application for Boost access is with our team. We’ll email you as
+          soon as it’s approved, usually within a day.
         </p>
       ) : (
         <>
           <p className="text-sm text-white/70">
             {status === "declined" && reason
-              ? `Your Premium application wasn’t approved: ${reason}`
+              ? `Your application for Boost access wasn’t approved: ${reason}`
               : status === "removed" && reason
-                ? `Premium was switched off on your account: ${reason}`
-                : "Premium makes Myslotmate your marketing partner. It’s free to join; you pay only for the ads you choose to run and a fee on the tickets they sell."}
+                ? `Boost access was switched off on your account: ${reason}`
+                : "Our team runs ads for your events. Access is free, by approval; you pay only for the ads you choose to run and a fee on the tickets they sell."}
           </p>
           <ul className="space-y-1.5 text-sm text-white/75">
             {PREMIUM_PERKS.map((p) => (
@@ -241,7 +231,7 @@ function Locked({
             href="/host-dashboard/premium"
             className={`flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold text-white transition hover:opacity-90 ${GRADIENT}`}
           >
-            <FiZap className="h-4 w-4" /> Join Premium
+            <FiZap className="h-4 w-4" /> Apply, free
           </Link>
         </>
       )}

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { FiSend, FiTrash2, FiUserPlus } from "react-icons/fi";
 import { format } from "date-fns";
 import { useIdToken } from "~/hooks/useIdToken";
+import { useHostPro } from "~/hooks/useHostPro";
+import { ProLockedCard } from "./Pro";
 import { auth } from "~/utils/firebase";
 import {
   inviteCoHost,
@@ -37,6 +39,7 @@ const STATUS_LABEL: Record<CoHostDTO["status"], string> = {
  */
 export default function CoHostManager({ eventId }: { eventId: string }) {
   const idToken = useIdToken();
+  const { locked } = useHostPro();
   const [rows, setRows] = useState<CoHostDTO[]>([]);
   const [loading, setLoading] = useState(true);
   const [email, setEmail] = useState("");
@@ -168,40 +171,49 @@ export default function CoHostManager({ eventId }: { eventId: string }) {
         once, by whoever goes first.
       </p>
 
-      <div className="mb-2 flex flex-col gap-2 sm:flex-row">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="co-host's email"
-          className="w-full rounded-lg border border-white/10 px-3 py-2 text-sm focus:border-white/15 focus:outline-none"
-        />
-        <button
-          type="button"
-          onClick={() => void handleInvite()}
-          disabled={inviting || !idToken}
-          className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#A020F0] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-        >
-          <FiUserPlus className="h-4 w-4" />
-          {inviting ? "Inviting…" : "Invite"}
-        </button>
-      </div>
+      {locked ? (
+        <div className="mb-4">
+          <ProLockedCard feature="cohosts" />
+        </div>
+      ) : (
+        <>
+          <div className="mb-2 flex flex-col gap-2 sm:flex-row">
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="co-host's email"
+              className="w-full rounded-lg border border-white/10 px-3 py-2 text-sm focus:border-white/15 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => void handleInvite()}
+              disabled={inviting || !idToken}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#A020F0] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              <FiUserPlus className="h-4 w-4" />
+              {inviting ? "Inviting…" : "Invite"}
+            </button>
+          </div>
 
-      <p className="mb-2 text-xs text-[#777B98]">
-        Use the email they sign in to Myslotmate with. Not on Myslotmate yet?
-        We&apos;ll email them, and the invite waits until they become a host.
-      </p>
+          <p className="mb-2 text-xs text-[#777B98]">
+            Use the email they sign in to Myslotmate with. Not on Myslotmate
+            yet? We&apos;ll email them, and the invite waits until they become a
+            host.
+          </p>
 
-      <label className="mb-4 flex items-center gap-2 text-xs text-white/80">
-        <input
-          type="checkbox"
-          checked={grantWithdraw}
-          onChange={(e) => setGrantWithdraw(e.target.checked)}
-          className="h-4 w-4 rounded border-white/15"
-        />
-        Let them withdraw this experience&apos;s earnings to their own bank
-        account
-      </label>
+          <label className="mb-4 flex items-center gap-2 text-xs text-white/80">
+            <input
+              type="checkbox"
+              checked={grantWithdraw}
+              onChange={(e) => setGrantWithdraw(e.target.checked)}
+              className="h-4 w-4 rounded border-white/15"
+            />
+            Let them withdraw this experience&apos;s earnings to their own bank
+            account
+          </label>
+        </>
+      )}
 
       {loading ? (
         <p className="text-xs text-[#777B98]">Loading…</p>

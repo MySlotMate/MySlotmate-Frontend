@@ -33,6 +33,12 @@ export const allInCents = (
   fee: BookingFee | null | undefined,
 ) => ticketCents + bookingFeeCents(ticketCents, fee);
 
+/** The fee this event carries: none when guests pay the host's own UPI. */
+export const feeForEvent = <T>(
+  event: Pick<EventDTO, "payment_mode"> | null | undefined,
+  fee: T,
+): T | null => (event?.payment_mode === "upi" ? null : fee);
+
 /**
  * Display price label for an event card. Accounts for ticket tiers: a tiered
  * event stores price_cents = 0 with the real prices in price_tiers, so we show

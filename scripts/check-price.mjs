@@ -2,7 +2,12 @@
 // Same cases as Go's TestBookingFeeSplit (internal/models/platform_settings_test.go):
 // the website must price a booking exactly as the server charges it.
 import assert from "node:assert/strict";
-import { allInCents, bookingFeeCents, eventPriceLabel } from "../src/lib/price.ts";
+import {
+  allInCents,
+  bookingFeeCents,
+  eventPriceLabel,
+  feeForEvent,
+} from "../src/lib/price.ts";
 
 const pct = (percentage) => ({
   type: "percentage",
@@ -46,5 +51,16 @@ const tiered = {
   price_tiers: [{ price_cents: 489900 }, { price_cents: 899900 }],
 };
 assert.equal(eventPriceLabel(tiered), "₹4899+");
+
+// Direct UPI events carry no platform fee; everything else keeps it.
+assert.equal(
+  allInCents(50000, feeForEvent({ payment_mode: "upi" }, pct(10))),
+  50000,
+);
+assert.equal(
+  allInCents(50000, feeForEvent({ payment_mode: "platform" }, pct(10))),
+  55000,
+);
+assert.equal(allInCents(50000, feeForEvent({}, pct(10))), 55000);
 
 console.log("check-price: ok");

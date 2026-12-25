@@ -92,8 +92,8 @@ export default function PayoutScheduleCard({
       {(e.strikes_90d > 0 || e.strikes_12m > 0) && (
         <p className="mt-4 text-xs text-[#A5A8C3]">
           Host cancellations: {e.strikes_90d} in the last 90 days,{" "}
-          {e.strikes_12m} in 12 months. A 2nd in 90 days pauses Boost and weekly
-          payouts for 90 days.
+          {e.strikes_12m} in 12 months. A 2nd in 90 days pauses weekly payouts
+          for 90 days.
         </p>
       )}
 
@@ -103,7 +103,7 @@ export default function PayoutScheduleCard({
           <span>
             You owe {rupees(e.recovery_balance_cents)} from a cancelled event
             (guest refunds and ad spend). It comes off your next payouts; until
-            then, Boost and weekly payouts stay off.
+            then, weekly payouts stay off.
           </span>
         </div>
       )}

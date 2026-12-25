@@ -6,6 +6,8 @@ import { FiX, FiCopy, FiRefreshCw, FiLock } from "react-icons/fi";
 import { getEvent } from "~/lib/api";
 import { useUpdateEvent } from "~/hooks/useApi";
 import CodesPanel from "~/components/host/CodesPanel";
+import { useHostPro } from "~/hooks/useHostPro";
+import { ProSheet, ProTag } from "./Pro";
 
 interface Props {
   eventId: string;
@@ -35,6 +37,8 @@ export default function ManageCodesModal({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const updateEvent = useUpdateEvent();
+  const { locked } = useHostPro();
+  const [proOpen, setProOpen] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -108,6 +112,11 @@ export default function ManageCodesModal({
           </button>
         </div>
 
+        <ProSheet
+          open={proOpen}
+          onClose={() => setProOpen(false)}
+          feature="private"
+        />
         {loading ? (
           <p className="py-8 text-center text-sm text-[#777B98]">Loading…</p>
         ) : (
@@ -118,6 +127,7 @@ export default function ManageCodesModal({
                 <div>
                   <h3 className="flex items-center gap-1.5 text-sm font-semibold text-white">
                     <FiLock size={14} /> Private access
+                    {locked && !isPrivate && <ProTag />}
                   </h3>
                   <p className="text-xs text-[#A5A8C3]">
                     Require a passkey to book. Guests still pay unless the event
@@ -132,7 +142,9 @@ export default function ManageCodesModal({
                   onClick={() =>
                     isPrivate
                       ? void persist("", false)
-                      : void persist(passkey.trim() || genCode(), true)
+                      : locked
+                        ? setProOpen(true)
+                        : void persist(passkey.trim() || genCode(), true)
                   }
                   className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
                     isPrivate ? "bg-[#A020F0]" : "bg-white/10"

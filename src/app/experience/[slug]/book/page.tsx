@@ -35,7 +35,7 @@ import { cancellationCopy } from "~/lib/cancellation";
 import { kindOf } from "~/lib/categories";
 import { goBack } from "~/lib/goBack";
 import { formatIST, formatISTTimeRange } from "~/lib/datetime";
-import { bookingFeeCents } from "~/lib/price";
+import { bookingFeeCents, feeForEvent } from "~/lib/price";
 import { ecommerceFor, track } from "~/lib/analytics";
 import { campaignCoupon, rememberCampaignCoupon } from "~/lib/campaignCoupon";
 import {
@@ -60,6 +60,7 @@ import BookingShell, {
 } from "~/components/experience/BookingShell";
 import { toast } from "sonner";
 import { getRef } from "~/lib/promoter";
+import { PAY_HOST_LINE, errorCode } from "~/lib/upi";
 import { getUtm } from "~/lib/utm";
 
 export const runtime = "edge";
@@ -339,7 +340,7 @@ function BookingContent({ eventId }: { eventId: string }) {
   const ticketsCents = grossPriceCents - discountCents;
   const platformFeeCents = isComped
     ? 0
-    : bookingFeeCents(ticketsCents, bookingFee);
+    : bookingFeeCents(ticketsCents, feeForEvent(event, bookingFee));
   const totalPriceCents = isComped ? 0 : ticketsCents + platformFeeCents;
   const formatRupees = (cents: number) =>
     `₹${(cents / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -540,6 +541,9 @@ function BookingContent({ eventId }: { eventId: string }) {
     throw new Error("Wallet balance did not refresh in time");
   };
 
+  const paysHostDirectly =
+    event?.payment_mode === "upi" && !event.is_free && totalPriceCents > 0;
+
   const handleConfirmBooking = async () => {
     if (!userId) {
       setShowLogin(true);
@@ -638,14 +642,16 @@ function BookingContent({ eventId }: { eventId: string }) {
           ? "pass"
           : totalPriceCents <= 0
             ? "free"
-            : walletBalance < totalPriceCents
-              ? "razorpay"
-              : "wallet",
+            : paysHostDirectly
+              ? "host_upi"
+              : walletBalance < totalPriceCents
+                ? "razorpay"
+                : "wallet",
       });
     }
 
     // Check wallet balance for paid events
-    if (!event.is_free && totalPriceCents > 0) {
+    if (!event.is_free && totalPriceCents > 0 && !paysHostDirectly) {
       if (walletBalance < totalPriceCents) {
         // Insufficient balance - initiate direct payment for the shortfall
         const shortfallCents = totalPriceCents - walletBalance;
@@ -807,7 +813,15 @@ function BookingContent({ eventId }: { eventId: string }) {
             ...(appliedCoupon ? { coupon_code: appliedCoupon } : {}),
             utm: getUtm(),
             promoter_ref: getRef(),
+            direct_upi: true,
           });
+
+          // The seat is held; the guest now pays the host's own UPI, and the
+          // host's answer confirms it.
+          if (bookingRes.data.direct_payment) {
+            router.replace(`/bookings/${bookingRes.data.id}/pay`);
+            return;
+          }
 
           await confirmBooking.mutateAsync(bookingRes.data.id);
           trackPurchase(bookingRes.data.id);
@@ -837,10 +851,17 @@ function BookingContent({ eventId }: { eventId: string }) {
       }
     } catch (err) {
       console.error("Booking failed:", err);
+      const full =
+        (err as { status?: number }).status === 409 &&
+        /capacity|sold out/.test((err as Error).message);
       toast.error(
         paymentSource === "topup"
           ? "Payment reached your wallet, but booking could not be completed. Please try again."
-          : "Failed to complete booking. Please try again.",
+          : full
+            ? "Not enough seats are left. Try fewer tickets or another date."
+            : errorCode(err) === "upi_paused"
+              ? (err as Error).message
+              : "Failed to complete booking. Please try again.",
       );
     } finally {
       setIsSubmitting(false);
@@ -909,6 +930,8 @@ function BookingContent({ eventId }: { eventId: string }) {
       ) : (
         "Confirm Booking"
       )
+    ) : paysHostDirectly ? (
+      `Continue to pay ${formatRupees(totalPriceCents)}`
     ) : hasInsufficientBalance ? (
       walletBalance > 0 ? (
         `Pay ₹${(shortfall / 100).toFixed(0)} & Confirm (₹${(walletBalance / 100).toFixed(0)} from wallet)`
@@ -1020,7 +1043,7 @@ function BookingContent({ eventId }: { eventId: string }) {
   // Bookings are paid from the wallet; a shortfall is topped up by card/UPI
   // (Razorpay) first — so the "payment method" is the wallet.
   const paymentMethod =
-    !event.is_free && totalPriceCents > 0 ? (
+    !event.is_free && totalPriceCents > 0 && !paysHostDirectly ? (
       <div className="mt-4">
         <div className="flex h-12 items-center justify-between gap-3 rounded-2xl border border-white/10 px-4 text-sm">
           <span className="flex items-center gap-2 text-white/80">
@@ -1467,14 +1490,19 @@ function BookingContent({ eventId }: { eventId: string }) {
 
         <p className="mt-6 flex items-start gap-2 text-[13px] leading-5 text-white/50">
           <FiShield className="mt-0.5 h-4 w-4 shrink-0" />
-          {cancellationText} Chat with {host?.first_name ?? "the host"} unlocks
-          once confirmed.
+          {cancellationText} {paysHostDirectly && `${PAY_HOST_LINE} `}Chat with{" "}
+          {host?.first_name ?? "the host"} unlocks once confirmed.
         </p>
 
         <StickyAction>
           {payButton}
+          {paysHostDirectly && (
+            <p className="mt-3 text-center text-xs text-white/50">
+              Next, you pay the host by UPI. We hold your seat for 15 minutes.
+            </p>
+          )}
           {/* Reassurance at the moment of paying (CRO report C5). */}
-          {totalPriceCents > 0 && (
+          {totalPriceCents > 0 && !paysHostDirectly && (
             <p className="mt-3 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-center text-xs text-white/50">
               <FiLock size={12} aria-hidden />
               {hasInsufficientBalance

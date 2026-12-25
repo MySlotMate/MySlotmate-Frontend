@@ -240,7 +240,7 @@ const ROW_B: Feature[] = [
   },
   {
     title: "Earnings & payouts",
-    body: "Every booking, and where you get paid.",
+    body: "Paid to your bank, or straight to your UPI.",
     visual: <Payout />,
   },
   {

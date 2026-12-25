@@ -1,4 +1,6 @@
-import { ArrowDown, Check, ChevronDown } from "lucide-react";
+import { PRO_MONTHLY_PRICE } from "~/lib/pro";
+import Link from "next/link";
+import { ArrowDown, ArrowUpRight, Check, ChevronDown } from "lucide-react";
 import CitySky from "../CitySky";
 import WebsiteFooter from "../WebsiteFooter";
 import WebsiteNav from "../WebsiteNav";
@@ -6,7 +8,6 @@ import Reveal from "../about/Reveal";
 import StarField from "../about/StarField";
 import { GRADIENT } from "../shared";
 import HostTools from "./HostTools";
-import { BecomeHostButton } from "~/components/become-host";
 
 const delay = (s: number) => ({ "--d": `${s}s` }) as React.CSSProperties;
 
@@ -67,39 +68,43 @@ const KINDS = [
 
 const STEPS = [
   {
-    title: "Apply in a few minutes",
-    body: "Tell us who you are, what you’d like to host, how often, and for how many people. Add your social links if you have them, and verify your phone number.",
+    title: "Create your event",
+    body: "Add a photo, a name, a date and what guests will do. Pick a place or an online link. Free events can go live straight away.",
   },
   {
-    title: "We review your profile",
-    body: "A real person from our team reads every application, usually within 24–48 hours. You’ll see your status on the same page.",
+    title: "Get verified to charge",
+    body: "Paid events are for verified hosts. Apply once with your ID and a selfie: as a community host for group events, or as a professional host for group events and 1:1 sessions.",
   },
   {
-    title: "Create your first event",
-    body: "Add photos, a short hook and what guests will experience. Pick a place or an online link, set your dates and choose your price, or make it free.",
+    title: "Share your link",
+    body: "Send your booking page on WhatsApp or Instagram. Guests may also find you on Explore, but bookings from there aren’t guaranteed.",
   },
   {
     title: "Welcome your guests",
-    body: "Guests discover and book your event. Approve join requests if you want to, chat with everyone in one group, and scan tickets at the door.",
+    body: "Guests book and get their ticket. Approve join requests if you want to, chat with everyone in one group, and scan tickets at the door.",
   },
   {
     title: "Get paid, keep growing",
-    body: "Add a payout method and track your earnings in the dashboard. Hosting is free, so what you earn from your tickets is yours.",
+    body: "Get paid to your bank after the event, or straight to your own UPI with Pro. We take no commission from your tickets.",
   },
 ] as const;
 
 const FAQS = [
   {
     q: "Is hosting really free?",
-    a: "Yes. There’s no fee to sign up, no fee to list an event, and no commission taken from your bookings. Hosting on Myslotmate is completely free. If you’re GST-registered or sell over ₹5 lakh a year, the law requires us to deduct a small amount of tax (GST TCS, income tax TDS) from payouts; it’s credited back to you, not kept by us.",
+    a: `Yes. There’s no fee to sign up, no fee to list an event, and no commission taken from your bookings. If you want more, like payments straight to your UPI, co-hosting, codes and invite-only events, Pro is ${PRO_MONTHLY_PRICE} a month. If you’re GST-registered or sell over ₹5 lakh a year, the law requires us to deduct a small amount of tax (GST TCS, income tax TDS) from payouts; it’s credited back to you, not kept by us. This applies to payouts from Myslotmate, not to payments made straight to your UPI.`,
+  },
+  {
+    q: "Will Myslotmate bring me guests?",
+    a: "Myslotmate is a tool for running your events and sessions, so plan to bring your own guests. Your event can also show on Explore, where new people may find it, but we don’t guarantee bookings.",
   },
   {
     q: "Who can host?",
-    a: "Anyone with something worth sharing: creators, teachers, professionals, community organisers, or someone with a hobby they love. You don’t need to be a business.",
+    a: "Anyone with something worth sharing: creators, teachers, professionals, community organisers, or someone with a hobby they love. You don’t need to be a business. Free events are open to everyone; paid events need a verified host, and 1:1 sessions need a verified professional host.",
   },
   {
-    q: "How long does the review take?",
-    a: "Usually 24–48 hours. You can check your application status any time on the host application page.",
+    q: "How long does verification take?",
+    a: "Usually 24–48 hours for community hosts and 2–5 days for professionals, because we check their credentials too. You only do it once. You can host free events while you wait.",
   },
   {
     q: "Where can I host?",
@@ -107,15 +112,19 @@ const FAQS = [
   },
   {
     q: "Can I host free events?",
-    a: "Of course. Choose Free when you set your price, and guests can reserve a slot without paying.",
+    a: "Yes, without verification: up to 50 guests per event and 3 live events at a time. Verified hosts have no such limits.",
   },
   {
     q: "How do I get paid for paid events?",
-    a: "Add a payout method in your host dashboard’s Earnings section. You can see every booking and what you’ve earned there.",
+    a: "You choose for each event. Guests can pay through Myslotmate: tickets and refunds are automatic, and you withdraw to your bank after the event. Or they can pay straight to your own UPI, so you get the money right away.",
+  },
+  {
+    q: "How do payments straight to my UPI work?",
+    a: "The guest pays your UPI ID and sends the transaction number. You check your UPI app and confirm, and they get their ticket. They pay no platform fee, and you send any refunds yourself. It’s part of Pro, and your first one-time event is free to try.",
   },
   {
     q: "Can I decide who joins?",
-    a: "Yes. Turn on join requests and approve each guest, or make the event private so only people you share it with can find it.",
+    a: "Yes, with Pro. Approve each guest who asks to join, or let in only people who have your code.",
   },
 ] as const;
 
@@ -151,28 +160,30 @@ export default function HostWithUsPage() {
                 className="font-outfit msm-r mt-6 text-[clamp(40px,6vw,80px)] leading-[1.02] font-light tracking-[-0.03em] text-balance"
                 style={delay(0.1)}
               >
-                Share what you love.{" "}
+                Take bookings and get paid.{" "}
                 <span
                   className={`${GRADIENT} bg-clip-text font-medium text-transparent`}
                 >
-                  We’ll bring the people.
+                  All from one link.
                 </span>
               </h1>
               <p
                 className="msm-r mt-6 max-w-[520px] text-lg leading-relaxed text-[#A5A8C3]"
                 style={delay(0.2)}
               >
-                Run a workshop, a meetup, an open mic or a one-on-one session.
-                Set your own date and price, and meet the people near you who
-                want exactly that.
+                For events and 1:1 sessions. Share your booking page, sell
+                tickets and check guests in. No more chasing UPI screenshots.
               </p>
               <div
                 className="msm-r mt-9 flex flex-wrap items-center gap-3"
                 style={delay(0.3)}
               >
-                <BecomeHostButton
+                <Link
+                  href="/host-dashboard/experiences/new"
                   className={`font-outfit flex h-12 items-center gap-1.5 rounded-full px-6 text-base font-semibold text-white shadow-[0_12px_40px_-12px_rgb(160_32_240/0.8)] ${GRADIENT}`}
-                />
+                >
+                  Create your first event <ArrowUpRight className="h-4 w-4" />
+                </Link>
                 <a
                   href="#how-it-works"
                   className="font-outfit flex h-12 items-center gap-1.5 rounded-full border border-white/15 px-6 text-base font-semibold transition hover:bg-white/5"
@@ -187,7 +198,7 @@ export default function HostWithUsPage() {
                 <span className="grid h-5 w-5 place-items-center rounded-full bg-emerald-400/15 text-emerald-300">
                   <Check className="h-3 w-3" />
                 </span>
-                Free for hosts. No fees, no commission.
+                Free to start. You bring your guests, we handle the bookings.
               </p>
             </Reveal>
             <Reveal className="mx-auto w-full max-w-[640px]">
@@ -240,16 +251,17 @@ export default function HostWithUsPage() {
                       id="free-title"
                       className="font-outfit text-[clamp(26px,2.8vw,36px)] leading-[1.1] font-normal tracking-tight text-balance"
                     >
-                      Hosting is{" "}
+                      Start hosting{" "}
                       <span
                         className={`${GRADIENT} bg-clip-text font-medium text-transparent`}
                       >
-                        completely free.
+                        for free.
                       </span>
                     </h2>
                     <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-[#A5A8C3]">
-                      We want more people sharing what they love, so we don’t
-                      charge hosts anything.
+                      No fee to sign up, list an event or sell tickets. Pro adds
+                      more tools for {PRO_MONTHLY_PRICE} a month, only if you
+                      want them.
                     </p>
                     <p className="mt-3 max-w-[48ch] text-xs leading-5 text-[#777B98]">
                       Taxes the government requires us to deduct for you (GST
@@ -402,7 +414,8 @@ export default function HostWithUsPage() {
                 className="msm-r mt-5 max-w-[440px] text-[17px] leading-relaxed text-[#A5A8C3]"
                 style={delay(0.2)}
               >
-                Everything here is included, and all of it is free.
+                Most of it is free. Direct UPI payments, co-hosting, discount
+                codes and approving guests come with Pro.
               </p>
             </Reveal>
             <Reveal className="mt-12">
@@ -460,10 +473,12 @@ export default function HostWithUsPage() {
                 It’s free to start, and it takes a few minutes.
               </p>
               <div className="msm-r mt-9" style={delay(0.2)}>
-                <BecomeHostButton
-                  label="Apply to host"
+                <Link
+                  href="/host-dashboard/experiences/new"
                   className={`font-outfit flex h-12 items-center gap-1.5 rounded-full px-6 text-base font-semibold text-white shadow-[0_12px_40px_-12px_rgb(160_32_240/0.8)] ${GRADIENT}`}
-                />
+                >
+                  Create your first event <ArrowUpRight className="h-4 w-4" />
+                </Link>
               </div>
             </Reveal>
           </section>

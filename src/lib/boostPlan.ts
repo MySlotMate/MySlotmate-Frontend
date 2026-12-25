@@ -15,6 +15,7 @@ import { apiFetch } from "~/lib/api";
 import type { BoostChannel, BoostDTO, BoostStatus, EventDTO } from "~/lib/api";
 import { commissionCents, nextEventDate } from "~/lib/boost";
 import { boostPlanMock } from "~/lib/boostPlanMock";
+import { BOOST_AVAILABLE } from "~/lib/boostSwitch";
 
 const isProd = process.env.NODE_ENV === "production";
 /** Unset flag: on in development, off in production. */
@@ -22,7 +23,8 @@ const flag = (v: "true" | "false" | undefined) =>
   v === "true" || (v === undefined && !isProd);
 
 /** The paid-budget Boost and Premium. Off in production until the backend ships. */
-export const BOOST_PLAN_ENABLED = flag(env.NEXT_PUBLIC_ENABLE_BOOST_PLAN);
+export const BOOST_PLAN_ENABLED =
+  BOOST_AVAILABLE && flag(env.NEXT_PUBLIC_ENABLE_BOOST_PLAN);
 /** Test mode, only when asked for: the backend serves every route now. */
 export const BOOST_PLAN_MOCK = env.NEXT_PUBLIC_BOOST_PLAN_MOCK === "true";
 

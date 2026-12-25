@@ -35,7 +35,7 @@ export const CANCELLATION_POLICIES = [
   {
     value: "strict",
     label: "Strict",
-    description: "50% refund up to 1 week before",
+    description: "No refund if a guest cancels",
   },
   {
     value: "no_refund",

@@ -15,6 +15,7 @@ export default function EventFaq({
   event: Pick<
     EventDTO,
     | "is_free"
+    | "payment_mode"
     | "is_online"
     | "location"
     | "cancellation_policy"
@@ -25,6 +26,7 @@ export default function EventFaq({
   /** A guest booking fee is added to the prices shown, at checkout. */
   feeAdded: boolean;
 }) {
+  const paidByUpi = !event.is_free && event.payment_mode === "upi";
   const faqs: { q: string; a: string; terms?: boolean }[] = [
     {
       q: "What is the cancellation policy?",
@@ -37,15 +39,17 @@ export default function EventFaq({
         }
       : {
           q: "How do I pay?",
-          a: `Securely through Razorpay with UPI, cards or netbanking, or from your Myslotmate wallet.${
-            feeAdded
-              ? " The price you see is the host's. A platform fee (incl. GST) is added at checkout, and you see it before you pay."
-              : ""
-          }`,
+          a: paidByUpi
+            ? "Straight to the host by UPI. There's no platform fee, and the host handles refunds."
+            : `Securely through Razorpay with UPI, cards or netbanking, or from your Myslotmate wallet.${
+                feeAdded
+                  ? " The price you see is the host's. A platform fee (incl. GST) is added at checkout, and you see it before you pay."
+                  : ""
+              }`,
         },
     {
       q: "How will I get my ticket?",
-      a: "As soon as you book, your ticket is sent to you on WhatsApp and email, and it stays in My journey.",
+      a: `${paidByUpi ? "Once the host confirms your payment" : "As soon as you book"}, your ticket is sent to you on WhatsApp and email, and it stays in My journey.`,
     },
     event.is_online
       ? {

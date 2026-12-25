@@ -14,6 +14,8 @@ import {
   LuFileSpreadsheet,
 } from "react-icons/lu";
 import { toast } from "sonner";
+import { useHostPro } from "~/hooks/useHostPro";
+import { ProSheet } from "./Pro";
 import * as api from "~/lib/api";
 import type { OccurrenceAvailability } from "~/lib/api";
 
@@ -82,6 +84,7 @@ export default function HostBulkImportModal({
   }, [authUser]);
 
   const [occurrences, setOccurrences] = useState<OccurrenceAvailability[]>([]);
+  const { locked } = useHostPro();
   const [selectedDate, setSelectedDate] = useState("");
   const [occLoading, setOccLoading] = useState(false);
 
@@ -369,6 +372,9 @@ export default function HostBulkImportModal({
   // The upload button waits on the declaration, mirroring the server's own
   // check — the server rejects with 428 regardless, this just avoids the trip.
   const uploadBlocked = needsOfflineAck && !offlineAck;
+
+  if (locked && !job)
+    return <ProSheet open={isOpen} onClose={onClose} feature="upload" />;
 
   return createPortal(
     <div className="msm-modal fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4">

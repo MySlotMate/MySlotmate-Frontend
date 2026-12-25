@@ -115,7 +115,7 @@ export default function AccountSheet({
   const underReview = hostStatus === "pending" || hostStatus === "under_review";
   const contact = user.phoneNumber ?? user.email;
   // Everyone signed in can host free events, so the dashboard is for all.
-  // Verification only unlocks earning, Boost and Premium.
+  // Verification only unlocks earning and Boost.
 
   // The four things each kind of person opens most.
   const shortcuts: TileProps[] = isHost
@@ -328,7 +328,7 @@ export default function AccountSheet({
             ))}
           </div>
 
-          {/* Get verified: for free hosts who haven't applied, or were declined */}
+          {/* Get verified: for hosts who haven't applied, or were declined */}
           {!isHost && !underReview && (
             <button
               type="button"
@@ -343,10 +343,10 @@ export default function AccountSheet({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">
-                  Get verified to earn
+                  Get verified to charge for tickets
                 </span>
                 <span className="block text-xs text-white/55">
-                  Sell tickets, get paid and unlock Boost
+                  Unlocks paid events and monthly passes
                 </span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-white/40" />

@@ -19,7 +19,7 @@ export default function FeeReceiptButton({
   label,
   className,
 }: {
-  doc: FeeDocumentDTO;
+  doc: Pick<FeeDocumentDTO, "id" | "kind" | "number">;
   label?: string;
   className?: string;
 }) {

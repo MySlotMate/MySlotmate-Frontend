@@ -2,6 +2,7 @@
 import type { BookingDTO } from "./api";
 import { formatIST } from "./datetime";
 import { ATTENDEE_FIELDS } from "./attendeeFields";
+import { paidCents, upiStatusLabel } from "./upi";
 import { toast } from "sonner";
 
 // Load XLSX (SheetJS) dynamically from CDN to avoid adding heavy build dependencies
@@ -55,11 +56,8 @@ export async function exportBookingsToExcel(
         "Guest Email": b.user_email ?? "N/A",
         "Occurrence Date & Time": occurrenceFormatted,
         "Quantity (Seats)": b.quantity,
-        "Amount Paid (₹)":
-          b.amount_cents !== null && b.amount_cents !== undefined
-            ? (b.amount_cents / 100).toFixed(2)
-            : "0.00",
-        Status: (b.status ?? "").toUpperCase(),
+        "Amount Paid (₹)": (paidCents(b) / 100).toFixed(2),
+        Status: (upiStatusLabel(b, "host") ?? b.status ?? "").toUpperCase(),
         "Booking Date": createdFormatted,
       };
 

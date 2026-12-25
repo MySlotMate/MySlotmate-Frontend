@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { DatePill } from "~/components/host-dashboard/DateTimePills";
+import { ProLockedCard } from "~/components/host-dashboard/Pro";
+import { useHostPro } from "~/hooks/useHostPro";
 import { toast } from "sonner";
 import { FiChevronDown, FiDownload, FiTrash2 } from "react-icons/fi";
 import {
@@ -156,6 +158,7 @@ export default function CodesPanel({
   mode = "price",
 }: Props) {
   const access = mode === "access";
+  const { locked } = useHostPro();
   const effects = useMemo(
     () =>
       EFFECTS.filter((e) =>
@@ -318,8 +321,8 @@ export default function CodesPanel({
         is_active: !c.is_active,
       });
       void load();
-    } catch {
-      toast.error("Could not update the code");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not update the code");
     }
   };
 
@@ -391,224 +394,228 @@ export default function CodesPanel({
   return (
     <div className="space-y-4">
       {/* Create */}
-      <div className="space-y-4 rounded-xl border border-white/10 bg-[#121426] p-4">
-        {access ? (
-          <p className="text-sm text-[#A5A8C3]">
-            Each code lets one guest book, once. They pay the normal price.
-          </p>
-        ) : (
-          <>
-            <div>
-              <p className="mb-2 text-sm font-medium text-white">
-                What does the code do?
-              </p>
-              <div
-                className={`grid gap-2 ${effects.length === 3 ? "sm:grid-cols-3" : effects.length === 2 ? "sm:grid-cols-2" : ""}`}
-                role="radiogroup"
-                aria-label="What does the code do?"
-              >
-                {effects.map((e) => (
-                  <Choice
-                    key={e.key}
-                    active={effect === e.key}
-                    title={e.title}
-                    desc={e.desc}
-                    onClick={() => setEffect(e.key)}
-                  />
-                ))}
+      {locked ? (
+        <ProLockedCard feature="codes" />
+      ) : (
+        <div className="space-y-4 rounded-xl border border-white/10 bg-[#121426] p-4">
+          {access ? (
+            <p className="text-sm text-[#A5A8C3]">
+              Each code lets one guest book, once. They pay the normal price.
+            </p>
+          ) : (
+            <>
+              <div>
+                <p className="mb-2 text-sm font-medium text-white">
+                  What does the code do?
+                </p>
+                <div
+                  className={`grid gap-2 ${effects.length === 3 ? "sm:grid-cols-3" : effects.length === 2 ? "sm:grid-cols-2" : ""}`}
+                  role="radiogroup"
+                  aria-label="What does the code do?"
+                >
+                  {effects.map((e) => (
+                    <Choice
+                      key={e.key}
+                      active={effect === e.key}
+                      title={e.title}
+                      desc={e.desc}
+                      onClick={() => setEffect(e.key)}
+                    />
+                  ))}
+                </div>
+                {effect === "percent" && (
+                  <label className="mt-3 flex items-center gap-2 text-sm text-white/80">
+                    Discount
+                    <input
+                      type="number"
+                      min={1}
+                      max={99}
+                      value={percent}
+                      onChange={(e) => setPercent(e.target.value)}
+                      className={`${input} w-20`}
+                      aria-label="Discount percent"
+                    />
+                    % off
+                  </label>
+                )}
+                {codeGated && effect !== "unlock" && (
+                  <p className="mt-2 text-xs text-[#A5A8C3]">
+                    It also lets the guest book this experience.
+                  </p>
+                )}
               </div>
-              {effect === "percent" && (
-                <label className="mt-3 flex items-center gap-2 text-sm text-white/80">
-                  Discount
+
+              <div>
+                <p className="mb-2 text-sm font-medium text-white">
+                  How do you hand it out?
+                </p>
+                <div
+                  className="grid gap-2 sm:grid-cols-2"
+                  role="radiogroup"
+                  aria-label="How do you hand it out?"
+                >
+                  <Choice
+                    active={handout === "shared"}
+                    title="One code to share"
+                    desc="The same code for everyone you send it to."
+                    onClick={() => setHandout("shared")}
+                  />
+                  <Choice
+                    active={handout === "unique"}
+                    title="A code per guest"
+                    desc="Unique codes, each used once."
+                    onClick={() => setHandout("unique")}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          {handout === "shared" ? (
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
+                  Code
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. FRIENDS10"
+                    className={`${input} min-w-0 flex-1 uppercase`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCode(genCode())}
+                    className="rounded-lg border border-white/15 px-3 py-2 text-sm font-medium text-white/80 hover:bg-white/[0.04]"
+                  >
+                    Generate
+                  </button>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
+                    Total uses
+                  </label>
                   <input
                     type="number"
                     min={1}
-                    max={99}
-                    value={percent}
-                    onChange={(e) => setPercent(e.target.value)}
-                    className={`${input} w-20`}
-                    aria-label="Discount percent"
+                    value={totalUses}
+                    onChange={(e) => setTotalUses(e.target.value)}
+                    placeholder={effect === "free" ? "Required" : "No limit"}
+                    className={`${input} w-full`}
                   />
-                  % off
-                </label>
-              )}
-              {codeGated && effect !== "unlock" && (
-                <p className="mt-2 text-xs text-[#A5A8C3]">
-                  It also lets the guest book this experience.
-                </p>
-              )}
-            </div>
-
-            <div>
-              <p className="mb-2 text-sm font-medium text-white">
-                How do you hand it out?
-              </p>
-              <div
-                className="grid gap-2 sm:grid-cols-2"
-                role="radiogroup"
-                aria-label="How do you hand it out?"
-              >
-                <Choice
-                  active={handout === "shared"}
-                  title="One code to share"
-                  desc="The same code for everyone you send it to."
-                  onClick={() => setHandout("shared")}
-                />
-                <Choice
-                  active={handout === "unique"}
-                  title="A code per guest"
-                  desc="Unique codes, each used once."
-                  onClick={() => setHandout("unique")}
-                />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
+                    Uses per guest
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={perGuest}
+                    onChange={(e) => setPerGuest(e.target.value)}
+                    placeholder="No limit"
+                    className={`${input} w-full`}
+                  />
+                </div>
               </div>
             </div>
-          </>
-        )}
-
-        {handout === "shared" ? (
-          <div className="space-y-3">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-                Code
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. FRIENDS10"
-                  className={`${input} min-w-0 flex-1 uppercase`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setCode(genCode())}
-                  className="rounded-lg border border-white/15 px-3 py-2 text-sm font-medium text-white/80 hover:bg-white/[0.04]"
-                >
-                  Generate
-                </button>
-              </div>
-            </div>
+          ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-                  Total uses
+                  How many
                 </label>
                 <input
                   type="number"
                   min={1}
-                  value={totalUses}
-                  onChange={(e) => setTotalUses(e.target.value)}
-                  placeholder={effect === "free" ? "Required" : "No limit"}
+                  max={500}
+                  value={count}
+                  onChange={(e) => setCount(e.target.value)}
                   className={`${input} w-full`}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-                  Uses per guest
+                  Start with (optional)
                 </label>
                 <input
-                  type="number"
-                  min={1}
-                  value={perGuest}
-                  onChange={(e) => setPerGuest(e.target.value)}
-                  placeholder="No limit"
-                  className={`${input} w-full`}
+                  type="text"
+                  value={prefix}
+                  onChange={(e) => setPrefix(e.target.value.toUpperCase())}
+                  placeholder="e.g. VIP"
+                  className={`${input} w-full uppercase`}
                 />
               </div>
             </div>
-          </div>
-        ) : (
+          )}
+
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-                How many
+                Works from (optional)
               </label>
-              <input
-                type="number"
-                min={1}
-                max={500}
-                value={count}
-                onChange={(e) => setCount(e.target.value)}
-                className={`${input} w-full`}
+              <DatePill
+                clearable
+                value={from}
+                max={until || undefined}
+                placeholder="Right away"
+                ariaLabel="Works from"
+                onChange={setFrom}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-                Start with (optional)
+                Works until (optional)
               </label>
-              <input
-                type="text"
-                value={prefix}
-                onChange={(e) => setPrefix(e.target.value.toUpperCase())}
-                placeholder="e.g. VIP"
-                className={`${input} w-full uppercase`}
+              <DatePill
+                clearable
+                value={until}
+                min={from || undefined}
+                placeholder="No end date"
+                ariaLabel="Works until"
+                onChange={setUntil}
               />
             </div>
           </div>
-        )}
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-              Works from (optional)
-            </label>
-            <DatePill
-              clearable
-              value={from}
-              max={until || undefined}
-              placeholder="Right away"
-              ariaLabel="Works from"
-              onChange={setFrom}
-            />
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => void create()}
+              disabled={saving}
+              className="rounded-lg bg-[#A020F0] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#8A1AD0] disabled:opacity-50"
+            >
+              {saving
+                ? "Creating…"
+                : handout === "shared"
+                  ? "Create code"
+                  : `Create ${Number(count) > 0 ? count : ""} codes`}
+            </button>
+            <span
+              className={`text-xs ${effect === "free" ? "text-amber-300" : "text-[#A5A8C3]"}`}
+            >
+              {handout === "shared" ? "This code" : "Each code"} {effectWords}.
+            </span>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[#A5A8C3]">
-              Works until (optional)
-            </label>
-            <DatePill
-              clearable
-              value={until}
-              min={from || undefined}
-              placeholder="No end date"
-              ariaLabel="Works until"
-              onChange={setUntil}
-            />
-          </div>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => void create()}
-            disabled={saving}
-            className="rounded-lg bg-[#A020F0] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#8A1AD0] disabled:opacity-50"
-          >
-            {saving
-              ? "Creating…"
-              : handout === "shared"
-                ? "Create code"
-                : `Create ${Number(count) > 0 ? count : ""} codes`}
-          </button>
-          <span
-            className={`text-xs ${effect === "free" ? "text-amber-300" : "text-[#A5A8C3]"}`}
-          >
-            {handout === "shared" ? "This code" : "Each code"} {effectWords}.
-          </span>
+          {lastBatch.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                download(lastBatch, `codes-${lastBatch.length}-${eventId}.csv`)
+              }
+              className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
+            >
+              <FiDownload size={15} /> Download the {lastBatch.length} codes you
+              just made
+            </button>
+          )}
         </div>
-
-        {lastBatch.length > 0 && (
-          <button
-            type="button"
-            onClick={() =>
-              download(lastBatch, `codes-${lastBatch.length}-${eventId}.csv`)
-            }
-            className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"
-          >
-            <FiDownload size={15} /> Download the {lastBatch.length} codes you
-            just made
-          </button>
-        )}
-      </div>
+      )}
 
       {/* List */}
       {loading ? (

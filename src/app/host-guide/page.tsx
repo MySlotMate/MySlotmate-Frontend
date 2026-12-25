@@ -9,12 +9,12 @@ import { HOST_GUIDE } from "~/lib/hostGuide";
 export const metadata: Metadata = {
   title: "Host Guide",
   description:
-    "How to host on Myslotmate: create experiences, sell tickets, use codes, check guests in, get paid, boost your event and download your statements.",
+    "How to host on Myslotmate: create experiences, sell tickets, use codes, check guests in, get paid (even straight to your own UPI) and download your statements.",
   alternates: { canonical: "/host-guide" },
   openGraph: {
     title: "Host Guide | Myslotmate",
     description:
-      "Everything a Myslotmate host needs, step by step: experiences, tickets, codes, check-in, payouts, Marketing Boost and invoices.",
+      "Everything a Myslotmate host needs, step by step: experiences, tickets, codes, check-in, payouts and invoices.",
     url: "/host-guide",
   },
 };

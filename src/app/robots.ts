@@ -26,6 +26,7 @@ export default function robots(): MetadataRoute.Robots {
           "/activities",
           "/experience/*/book",
           "/experience/*/confirmation",
+          "/bookings/",
           "/api/",
         ],
       },

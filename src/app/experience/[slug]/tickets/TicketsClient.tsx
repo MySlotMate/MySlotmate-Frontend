@@ -19,7 +19,8 @@ import {
   useBookingFee,
   usePublicHostProfile,
 } from "~/hooks/useApi";
-import { bookingFeeCents } from "~/lib/price";
+import { bookingFeeCents, feeForEvent } from "~/lib/price";
+import { PAY_HOST_LINE } from "~/lib/upi";
 import { isUnverifiedHost } from "~/lib/hostTier";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { cancellationCopy } from "~/lib/cancellation";
@@ -335,9 +336,7 @@ export default function TicketsClient({
                         {row.name}
                       </p>
                       <p className="mt-1 text-[15px] text-white/65">
-                        {isFree || row.cents === 0
-                          ? "Free"
-                          : rupees(row.cents)}
+                        {isFree || row.cents === 0 ? "Free" : rupees(row.cents)}
                         {!rowSoldOut && left !== undefined && left <= 10 && (
                           <span className="ml-2 text-sm text-[#D8B4FE]">
                             {left} left
@@ -376,11 +375,15 @@ export default function TicketsClient({
                 Only {spotsLeft} slot{spotsLeft === 1 ? "" : "s"} left
               </p>
             )}
-            {!isFree && bookingFeeCents(unitPrice * guests, bookingFee) > 0 && (
-              <p className="mt-3 text-[13px] leading-5 text-white/50">
-                Platform fee (incl. GST) added at checkout
-              </p>
-            )}
+            {!isFree &&
+              bookingFeeCents(
+                unitPrice * guests,
+                feeForEvent(event, bookingFee),
+              ) > 0 && (
+                <p className="mt-3 text-[13px] leading-5 text-white/50">
+                  Platform fee (incl. GST) added at checkout
+                </p>
+              )}
           </section>
 
           {event.monthly_pass_price_cents ? (
@@ -423,6 +426,7 @@ export default function TicketsClient({
               event.cancellation_policy,
               kindOf(event) === "session" ? "session" : "experience",
             )}
+            {!isFree && event.payment_mode === "upi" && ` ${PAY_HOST_LINE}`}
           </p>
 
           <StickyAction>

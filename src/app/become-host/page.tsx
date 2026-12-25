@@ -14,8 +14,8 @@ import { useApplicationStatus } from "~/hooks/useApi";
 
 /**
  * Become a host. People who have already applied see where their
- * application stands; everyone else gets the two-path application
- * (community host or verified professional).
+ * application stands; everyone else picks community or
+ * professional host and gets that form.
  */
 export default function BecomeHostPage() {
   const router = useRouter();
@@ -62,12 +62,12 @@ export default function BecomeHostPage() {
           <div className="relative z-10 w-full max-w-lg px-4">
             <div className="mb-8 text-center">
               <h1 className="font-outfit text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Your application wasn&apos;t approved
+                We couldn&apos;t verify you
               </h1>
               <p className="mt-2.5 text-sm font-medium text-white/55">
                 {reason
-                  ? "Here's what our team said. You can fix it and apply again."
-                  : "Our team couldn't approve it this time. You can update your answers and apply again."}
+                  ? "Here's what our team said. Update your details and try again."
+                  : "Update your details and try again."}
               </p>
             </div>
 
@@ -93,7 +93,7 @@ export default function BecomeHostPage() {
               }}
               className="w-full rounded-2xl bg-gradient-to-r from-[#7038F5] to-[#B724EA] px-8 py-4 text-sm font-bold text-white transition-all hover:brightness-110 active:scale-95"
             >
-              Apply again
+              Try again
             </button>
             <p className="mt-4 text-center text-xs text-white/45">
               Questions?{" "}
@@ -113,29 +113,34 @@ export default function BecomeHostPage() {
 
   if (!statusLoading && hasExistingApplication && !reapplying) {
     const status = applicationStatus.status!.application_status;
+    const reviewTime =
+      applicationStatus.status!.host_type === "professional"
+        ? "2 to 5 days"
+        : "24 to 48 hours";
     const statusConfig = {
       pending: {
-        title: "Your application is under review",
-        description:
-          "We've received your host application and our team is reviewing your profile. This usually takes 24 to 48 hours. You can already host free events meanwhile.",
+        title: "We're checking your details",
+        description: `This usually takes ${reviewTime}. We'll message you when it's done. You can host free events meanwhile.`,
         icon: <Hourglass className="h-7 w-7 text-amber-300" />,
         bgColor: "bg-amber-500/10",
         borderColor: "border-amber-500/30",
         badgeColor: "bg-amber-500/15 text-amber-300",
       },
       under_review: {
-        title: "Your application is under review",
+        title: "We're checking your details",
         description:
-          "We're checking your profile so guests get the best experience. We'll let you know as soon as there's a decision.",
+          "We'll message you when it's done. You can host free events meanwhile.",
         icon: <SearchCheck className="h-7 w-7 text-[#D8B4FE]" />,
         bgColor: "bg-[#9B30FF]/10",
         borderColor: "border-[#9B30FF]/30",
         badgeColor: "bg-[#9B30FF]/20 text-[#D8B4FE]",
       },
       approved: {
-        title: "You're approved",
+        title: "You're verified",
         description:
-          "You're a verified host now. Sell tickets, get paid to your bank and run everything from your host dashboard.",
+          applicationStatus.status!.host_type === "professional"
+            ? "You can now create paid events and 1:1 sessions."
+            : "You can now create paid events.",
         icon: <BadgeCheck className="h-7 w-7 text-emerald-300" />,
         bgColor: "bg-emerald-500/10",
         borderColor: "border-emerald-500/30",
@@ -180,12 +185,12 @@ export default function BecomeHostPage() {
                   {/* Step 1: Submitted */}
                   <div className="relative flex gap-6">
                     <div className="absolute top-10 bottom-[-32px] left-[15px] w-[1px] bg-gradient-to-b from-green-500/40 to-white/10" />
-                    <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/100 text-white ">
+                    <div className="relative z-10 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/100 text-white">
                       <FiCheck className="h-4 w-4" />
                     </div>
                     <div className="pt-0.5">
                       <h4 className="text-sm font-bold text-white">
-                        Application received
+                        Details received
                       </h4>
                       <p className="mt-1 text-xs font-medium text-white/45">
                         We have your answers.
@@ -253,8 +258,8 @@ export default function BecomeHostPage() {
                         className={`mt-1 text-xs font-medium ${status === "approved" ? "text-white/45" : "text-white/25"}`}
                       >
                         {status === "approved"
-                          ? "Ticket sales and payouts are unlocked."
-                          : "Unlocks ticket sales and payouts."}
+                          ? "Paid events and payouts are unlocked."
+                          : "Unlocks paid events and payouts."}
                       </p>
                     </div>
                   </div>
@@ -276,7 +281,7 @@ export default function BecomeHostPage() {
                         }
                         className="w-full rounded-2xl border border-white/10 px-8 py-3.5 text-sm font-semibold text-white/85 transition hover:bg-white/[0.05]"
                       >
-                        Create an event
+                        Create a paid event
                       </button>
                     </div>
                   ) : (
@@ -290,7 +295,7 @@ export default function BecomeHostPage() {
                             Usually takes
                           </p>
                           <p className="mt-1 text-sm font-semibold text-white/80">
-                            24 to 48 hours
+                            {reviewTime}
                           </p>
                         </div>
                       </div>

@@ -40,8 +40,13 @@ import {
   usePayoutMethods,
   useTodaySchedule,
 } from "~/hooks/useApi";
-import type { AttentionItemDTO, EventDTO } from "~/lib/api";
+import type { AttentionItemDTO, EventDTO, HostSaleDTO } from "~/lib/api";
+import { saleReturned } from "~/lib/upi";
 import EventCover from "~/components/EventCover";
+import UpiPayments, {
+  upiNeedsHost,
+} from "~/components/host-dashboard/UpiPayments";
+import { useHostUpiPayments } from "~/hooks/useHostUpi";
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
@@ -49,6 +54,10 @@ import EventCover from "~/components/EventCover";
 
 const inr = (cents: number) =>
   `₹${(cents / 100).toLocaleString("en-IN", { maximumFractionDigits: 0 })}`;
+
+/** A direct UPI sale is all the host's; none of it went through us. */
+const earnedCents = (s: HostSaleDTO) =>
+  s.DirectUPI ? s.AmountCents : (s.NetEarningCents ?? s.AmountCents ?? 0);
 
 const CARD = "rounded-2xl border border-white/10 bg-[#121426]";
 const SECTION_H = "text-sm font-semibold text-white";
@@ -292,10 +301,7 @@ export default function HostTodayPage() {
 
   /* ---- derived data ---- */
   const liveSales = useMemo(
-    () =>
-      (sales ?? []).filter(
-        (s) => s.Status !== "cancelled" && s.Status !== "refunded",
-      ),
+    () => (sales ?? []).filter((s) => !saleReturned(s)),
     [sales],
   );
 
@@ -303,7 +309,7 @@ export default function HostTodayPage() {
     const month = formatIST(new Date(), "yyyy-MM");
     return liveSales
       .filter((s) => formatIST(s.CreatedAt, "yyyy-MM") === month)
-      .reduce((sum, s) => sum + (s.NetEarningCents ?? s.AmountCents ?? 0), 0);
+      .reduce((sum, s) => sum + earnedCents(s), 0);
   }, [liveSales]);
 
   const sessions = useMemo(() => {
@@ -351,6 +357,8 @@ export default function HostTodayPage() {
     payoutMethods,
   ]);
 
+  const { data: upiPayments } = useHostUpiPayments();
+  const toConfirm = upiPayments?.payments.some(upiNeedsHost);
   const rating = dashboard?.avg_rating ?? 0;
   const activeEvents = (events ?? []).filter(
     (e) => e.status === "live" || e.status === "paused",
@@ -449,6 +457,8 @@ export default function HostTodayPage() {
             />
           )}
 
+          <UpiPayments onlyToDo />
+
           {/* Needs you */}
           {todos.length > 0 ? (
             <section className={`${CARD} p-2`} aria-label="Needs you">
@@ -478,7 +488,7 @@ export default function HostTodayPage() {
                 ))}
               </ul>
             </section>
-          ) : (
+          ) : toConfirm ? null : (
             <p className="flex items-center gap-2 px-1 text-sm text-white/50">
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
               You&apos;re all caught up.
@@ -607,7 +617,7 @@ export default function HostTodayPage() {
                             </p>
                           </div>
                           <span className="shrink-0 text-sm font-semibold text-white">
-                            {inr(s.NetEarningCents ?? s.AmountCents ?? 0)}
+                            {inr(earnedCents(s))}
                           </span>
                         </li>
                       );

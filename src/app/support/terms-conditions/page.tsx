@@ -89,7 +89,8 @@ const sections: TermSection[] = [
                 </li>
                 <li>
                   <strong>Bank Account Verification:</strong> Provide valid bank
-                  account details for payment processing.
+                  account details to receive payouts. To use Direct UPI (5.4),
+                  provide a UPI ID that belongs to you.
                 </li>
               </ul>
             </div>
@@ -175,20 +176,23 @@ const sections: TermSection[] = [
               </p>
               <ul className="ml-2 space-y-1">
                 <li>
-                  The Company retains 30% of the Booking Value as a platform
-                  fee.
+                  The Company takes no commission from the Booking Value. Users
+                  may pay a separate platform fee, shown to them before they
+                  pay.
                 </li>
                 <li>
-                  You will receive 70% of the Booking Value after the User has
-                  paid and the booking has been completed.
+                  You will receive the Booking Value, less any tax the law
+                  requires the Company to withhold, after the User has paid and
+                  the booking has been completed.
                 </li>
               </ul>
             </div>
             <p>
-              <strong>5.2 Payment Processing:</strong> Payments for Host
-              Services will be processed through the Platform&apos;s payment
-              gateway, and will be transferred to your bank account within 7
-              business days after the service is successfully completed.
+              <strong>5.2 Payment Processing:</strong> Unless you choose Direct
+              UPI (5.4), payments for Host Services will be processed through
+              the Platform&apos;s payment gateway, and will be transferred to
+              your bank account within 7 business days after the service is
+              successfully completed.
             </p>
             <p>
               <strong>5.3 GST Compliance:</strong> If you are registered for
@@ -196,6 +200,62 @@ const sections: TermSection[] = [
               payments received. The Company is not responsible for your GST
               obligations.
             </p>
+            <div>
+              <p className="mb-2 font-medium text-white">5.4 Direct UPI</p>
+              <p>
+                If you choose &quot;Straight to my UPI&quot; for an event, Users
+                pay your own UPI account. The Company does not receive, hold or
+                transfer that money, and charges no platform fee on it. You
+                agree to:
+              </p>
+              <ul className="mt-2 ml-2 list-inside list-disc space-y-1">
+                <li>Use only a UPI account that belongs to you.</li>
+                <li>
+                  Check your account and answer truthfully, within 12 hours,
+                  whether each payment arrived.
+                </li>
+                <li>
+                  Send any refund that is due from your own account within 3
+                  days, and give its transaction number.
+                </li>
+                <li>
+                  Pay any tax due on this money and keep your own records.
+                </li>
+              </ul>
+              <p className="mt-2">
+                If a refund is late, new bookings on your Direct UPI events are
+                paused until you send it. If you and a User disagree about a
+                payment or refund, the Company may ask both of you for proof and
+                decide how the booking is recorded.
+              </p>
+            </div>
+            <div>
+              <p className="mb-2 font-medium text-white">
+                5.5 Pro Plan and Automatic Renewal
+              </p>
+              <p>
+                Pro is an optional paid plan. You can pay once, or choose
+                automatic renewal and approve it in your UPI app or with your
+                card. If you choose automatic renewal:
+              </p>
+              <ul className="mt-2 ml-2 list-inside list-disc space-y-1">
+                <li>
+                  The price shown when you approve it is taken every month or
+                  year, until you turn it off.
+                </li>
+                <li>
+                  You can turn it off at any time on the Subscription page. You
+                  keep Pro until the end of the time you have paid for.
+                </li>
+                <li>
+                  If a payment fails, it is tried again for a few days. If it
+                  still fails, renewal stops and Pro ends.
+                </li>
+                <li>
+                  The price does not change without your approval of a new one.
+                </li>
+              </ul>
+            </div>
           </div>
         </div>
 
@@ -585,6 +645,12 @@ const sections: TermSection[] = [
               <FiCheck className="mt-0.5 h-5 w-5 shrink-0 text-green-400" />
               Pay promptly via the Platform as agreed to confirm your booking.
             </li>
+            <li className="flex gap-2">
+              <FiCheck className="mt-0.5 h-5 w-5 shrink-0 text-green-400" />
+              For Direct UPI events, pay only the UPI ID shown on your booking,
+              then enter the correct transaction number. Your booking is
+              confirmed once the Host confirms the payment.
+            </li>
           </ul>
         </div>
 
@@ -670,34 +736,43 @@ const sections: TermSection[] = [
               <p className="mb-2 font-medium text-white">
                 2.2 Refund eligibility
               </p>
+              <p className="mb-2 text-white/80">
+                The Host picks one of these policies for each Experience, and it
+                is shown before you book.
+              </p>
               <div className="space-y-2 text-white/80">
                 <div className="flex gap-3 rounded bg-white/[0.04] p-3">
                   <span className="font-bold text-green-300">✓</span>
                   <div>
-                    <p className="font-medium">More than 48 hours before:</p>
-                    <p>Full refund (minus any payment gateway fees)</p>
+                    <p className="font-medium">Flexible:</p>
+                    <p>
+                      Full refund if you cancel at least 24 hours before the
+                      start
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-3 rounded bg-white/[0.04] p-3">
-                  <span className="font-bold text-orange-300">50%</span>
+                  <span className="font-bold text-green-300">✓</span>
                   <div>
-                    <p className="font-medium">24 to 48 hours before:</p>
-                    <p>50% refund of the Booking Value</p>
+                    <p className="font-medium">Moderate:</p>
+                    <p>
+                      Full refund if you cancel at least 5 days before the start
+                    </p>
                   </div>
                 </div>
                 <div className="flex gap-3 rounded bg-red-500/10 p-3">
                   <span className="font-bold text-red-300">✗</span>
                   <div>
-                    <p className="font-medium">Less than 24 hours before:</p>
-                    <p>No refund</p>
+                    <p className="font-medium">Strict or No Refund:</p>
+                    <p>No refund if you cancel</p>
                   </div>
                 </div>
               </div>
             </div>
             <p className="text-white/80">
-              <strong>2.3</strong> Refunds, if applicable, will be processed
-              back to the original payment method within 7-10 business days
-              after cancellation confirmation.
+              <strong>2.3</strong> Refunds, if applicable, for payments made
+              through Myslotmate will be processed back to the original payment
+              method within 7-10 business days after cancellation confirmation.
             </p>
           </div>
         </div>
@@ -779,6 +854,30 @@ const sections: TermSection[] = [
             refunds arising from events beyond reasonable control (natural
             disasters, government orders, emergencies).
           </p>
+        </div>
+
+        <div className="space-y-4">
+          <h4 className="font-semibold text-white">8. Direct UPI Payments</h4>
+          <div className="ml-4 space-y-2 text-white/80">
+            <p>
+              <strong>8.1</strong> For some events, Guests pay the Host&apos;s
+              own UPI account. Myslotmate does not receive or hold this money,
+              so it cannot refund it. The Host is responsible for the refund.
+            </p>
+            <p>
+              <strong>8.2</strong> When a refund is due, the Host must send it
+              within 3 days and give its transaction number.
+            </p>
+            <p>
+              <strong>8.3</strong> The Guest is then asked whether it arrived.
+              If they don&apos;t answer within 7 days, the refund is treated as
+              received.
+            </p>
+            <p>
+              <strong>8.4</strong> If the Host and Guest disagree, Myslotmate
+              may ask both for proof and decide whether the Host owes a refund.
+            </p>
+          </div>
         </div>
       </div>
     ),
@@ -1023,7 +1122,9 @@ export default function TermsAndConditionsPage() {
         {/* Header Section */}
         <div className="space-y-4">
           <h1 className="text-4xl font-bold text-white">Terms & Conditions</h1>
-          <p className="text-lg text-[#A5A8C3]">Last Updated: March 26, 2026</p>
+          <p className="text-lg text-[#A5A8C3]">
+            Last Updated: December 23, 2026
+          </p>
           <p className="max-w-2xl text-white/80">
             Please review our comprehensive terms and conditions, privacy
             policies, and usage guidelines. These documents outline the rights,

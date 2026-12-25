@@ -7,6 +7,7 @@ import { useEventsByHost, useMyHost } from "~/hooks/useApi";
 import * as api from "~/lib/api";
 import type { ScanResultDTO, ScanSession } from "~/lib/api";
 import { formatIST } from "~/lib/datetime";
+import { unconfirmedUpi } from "~/lib/upi";
 import { toast } from "sonner";
 import {
   FiCheckCircle,
@@ -131,7 +132,8 @@ export default function HostScanPage() {
       (attendees ?? []).filter(
         (b) =>
           b.occurrence_date === occurrence &&
-          (b.status === "confirmed" || b.status === "pending"),
+          (b.status === "confirmed" || b.status === "pending") &&
+          !unconfirmedUpi(b),
       ),
     [attendees, occurrence],
   );

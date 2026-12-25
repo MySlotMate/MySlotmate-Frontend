@@ -50,7 +50,7 @@ export default function AppSidebar() {
   )
     return mounted && userId ? <HomeSidebar active="profile" /> : null;
   // Booking has its own bottom action bar on mobile.
-  if (/^\/experience\/[^/]+\/book$/.test(path))
+  if (/^\/(experience\/[^/]+\/book|bookings\/[^/]+\/pay)$/.test(path))
     return <HomeSidebar active="explore" tabBar={false} />;
   return null;
 }

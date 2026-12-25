@@ -16,8 +16,11 @@ import {
 import { FREE_HOST_LIMITS, VERIFY_HREF } from "~/lib/hostTier";
 
 const PERKS = [
-  { icon: Ticket, text: "Sell tickets, tiers and monthly passes" },
-  { icon: Wallet, text: "Get paid straight to your bank" },
+  {
+    icon: Ticket,
+    text: "Paid events and monthly passes, plus 1:1 sessions for professional hosts",
+  },
+  { icon: Wallet, text: "Withdraw your earnings to your bank" },
   { icon: BadgeCheck, text: "A Verified host badge guests trust" },
   {
     icon: Sparkles,
@@ -28,32 +31,32 @@ const PERKS = [
 function statusCopy(status: string | null) {
   if (status === "pending" || status === "under_review")
     return {
-      title: "Your application is being reviewed",
-      body: "We'll let you know as soon as you're approved. Until then you can keep hosting free events.",
-      cta: "View application",
+      title: "We're checking your details",
+      body: "Paid events unlock once you're approved. You can host free events meanwhile.",
+      cta: "View status",
       icon: Clock,
     };
   if (status === "rejected")
     return {
-      title: "Apply again to start earning",
-      body: "Your last application wasn't approved. Update your details and send it again.",
-      cta: "Reapply",
+      title: "We couldn't verify you",
+      body: "Update your details and send them again to unlock paid events.",
+      cta: "Try again",
       icon: ShieldCheck,
     };
   return {
-    title: "Get verified to start earning",
-    body: "Apply as a community or professional host. Once approved you can sell tickets for your events.",
-    cta: "Apply to host",
+    title: "Get verified to charge for tickets",
+    body: "We check every host who charges guests. You only do this once.",
+    cta: "Get verified",
     icon: IndianRupee,
   };
 }
 
-/** Pop-up shown when a free host taps something that needs verification. */
+/** Pop-up shown when an unverified host taps something that needs verification. */
 export function VerifyToEarnSheet({
   open,
   onClose,
   applicationStatus = null,
-  reason = "Selling tickets is for verified hosts.",
+  reason = "Paid events are for verified hosts.",
 }: {
   open: boolean;
   onClose: () => void;
@@ -120,16 +123,16 @@ export function VerifyToEarnSheet({
         <div className="relative mt-6 flex flex-col gap-2 sm:flex-row-reverse">
           <Link
             href={VERIFY_HREF}
-            className="flex h-12 flex-1 items-center justify-center rounded-full bg-white text-[15px] font-semibold text-[#080914] transition hover:bg-white/90"
+            className="flex h-12 shrink-0 items-center justify-center rounded-full bg-white text-[15px] font-semibold whitespace-nowrap text-[#080914] transition hover:bg-white/90 sm:flex-auto sm:px-5"
           >
             {copy.cta}
           </Link>
           <button
             type="button"
             onClick={onClose}
-            className="h-12 flex-1 rounded-full border border-white/15 text-[15px] font-semibold text-white transition hover:bg-white/[0.06]"
+            className="h-12 shrink-0 rounded-full border border-white/15 text-[15px] font-semibold whitespace-nowrap text-white transition hover:bg-white/[0.06] sm:flex-auto sm:px-5"
           >
-            Keep it free
+            Continue with a free event
           </button>
         </div>
       </div>
@@ -138,17 +141,17 @@ export function VerifyToEarnSheet({
 }
 
 /**
- * Moments when a free host is most ready to verify. They change the card's
+ * Moments when an unverified host is most ready to verify. They change the card's
  * heading only for hosts who haven't applied (not in review, not declined).
  */
 const MOMENT_COPY = {
   first_event_done: {
     title: "Your first event is done",
-    body: "Nice work. Get verified to charge for tickets next time and get paid straight to your bank.",
+    body: "Nice work. Get verified to charge for tickets next time.",
   },
   outgrown: {
-    title: "You've outgrown free hosting",
-    body: `You're at the free limit of ${FREE_HOST_LIMITS.maxActiveEvents} live events. Get verified to host more events and guests, and to sell tickets.`,
+    title: "You're ready for more",
+    body: `You're at the limit of ${FREE_HOST_LIMITS.maxActiveEvents} live events. Get verified to host more events and guests, and to charge for tickets.`,
   },
 } as const;
 
@@ -176,7 +179,7 @@ export function VerifyToEarnCard({
   const steps = [
     { label: "Phone number verified", done: Boolean(isPhoneVerified) },
     { label: "Aadhaar verified", done: Boolean(isIdentityVerified) },
-    { label: "Host application sent", done: submitted },
+    { label: "Details sent", done: submitted },
     { label: "Approved by Myslotmate", done: false },
   ];
   const done = steps.filter((s) => s.done).length;
@@ -187,7 +190,7 @@ export function VerifyToEarnCard({
       <div className="relative flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
         <div className="max-w-xl">
           <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.12em] text-[#D8B4FE] uppercase">
-            <copy.icon className="h-4 w-4" /> Free host
+            <copy.icon className="h-4 w-4" /> Not verified yet
           </p>
           <h2 className="font-outfit mt-2 text-xl font-semibold text-white sm:text-2xl">
             {copy.title}
@@ -235,7 +238,7 @@ export function VerifyToEarnCard({
 }
 
 /**
- * Replaces a page that needs verification (Earnings, Promote, Premium) for
+ * Replaces a page that needs verification (Earnings, Promote) for
  * hosts who aren't verified yet. `reason` says why this page is locked.
  */
 export function StartEarning({

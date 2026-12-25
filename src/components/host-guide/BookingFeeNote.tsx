@@ -26,6 +26,7 @@ export default function BookingFeeNote() {
       Right now guests pay a booking fee of{" "}
       <span className="font-semibold text-white">{amount}</span> (GST included)
       on top of your price. It goes to Myslotmate, not out of your earnings.
+      There&apos;s no fee when they pay your own UPI.
     </p>
   );
 }

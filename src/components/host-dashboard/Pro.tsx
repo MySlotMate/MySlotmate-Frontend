@@ -74,7 +74,7 @@ function AutopayPanel({
         ? `You paused it in your UPI app. Resume it there${ends && paidUp ? `, or Pro ends on ${ends}` : " to get Pro back"}.`
         : due || !next
           ? "Pro stays on meanwhile."
-          : `${price}, taken automatically. GST included.`;
+          : `${price}, taken automatically, GST included.`;
 
   return (
     <div>
@@ -153,6 +153,13 @@ export function ProCheckout({ onDone }: { onDone?: () => void }) {
   if (autopay && autopay.status !== "failed")
     return <AutopayPanel autopay={autopay} until={data.active_until} />;
 
+  if (data.available === false)
+    return (
+      <p className="text-sm text-white/70">
+        You can&apos;t add more time right now.
+      </p>
+    );
+
   const plan = data.plans.find((p) => p.id === picked) ?? data.plans[0]!;
   const saving = yearlySaving(data.plans);
   const every = plan.id === "yearly" ? "year" : "month";
@@ -203,8 +210,11 @@ export function ProCheckout({ onDone }: { onDone?: () => void }) {
           {rupees(plan.price_cents)}
         </span>
         <span className="text-sm text-white/60">
-          {plan.id === "yearly" ? "a year" : "a month"}, GST included
+          + GST {plan.id === "yearly" ? "a year" : "a month"}
         </span>
+      </p>
+      <p className="mt-2 text-sm text-white/60">
+        You pay {rupees(plan.total_cents)}, with {rupees(plan.gst_cents)} GST.
       </p>
       <div
         role="radiogroup"
@@ -251,8 +261,8 @@ export function ProCheckout({ onDone }: { onDone?: () => void }) {
         {!auto
           ? "One payment. Nothing is taken again."
           : startsLater
-            ? `Your first payment is ${rupees(plan.price_cents)} on ${startsLater}, then every ${every} until you turn it off. Your bank may take a small amount now to check your account, and return it.`
-            : `${rupees(plan.price_cents)} today, then every ${every} until you turn it off. Your bank tells you before each payment.`}
+            ? `Your first payment is ${rupees(plan.total_cents)} on ${startsLater}, then every ${every} until you turn it off. Your bank may take a small amount now to check your account, and return it.`
+            : `${rupees(plan.total_cents)} today, then every ${every} until you turn it off. Your bank tells you before each payment.`}
       </p>
     </div>
   );

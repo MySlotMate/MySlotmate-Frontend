@@ -8,6 +8,7 @@ import {
   cancelProAutopay,
   getProStatus,
   proDate,
+  proOpen,
   startProAutopay,
   startProCheckout,
   verifyProAutopay,
@@ -36,7 +37,9 @@ export function useHostPro() {
      * or if the plan can't be read, nothing is locked here and the server
      * still refuses what the plan doesn't include.
      */
-    locked: query.data?.active === false,
+    locked: query.data?.active === false && query.data.available !== false,
+    /** Show Pro at all. False until the server says so. */
+    open: query.data ? proOpen(query.data) : false,
   };
 }
 

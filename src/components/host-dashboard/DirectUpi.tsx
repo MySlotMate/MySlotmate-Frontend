@@ -276,8 +276,10 @@ export function UpiSheet({
 /** The UPI account on Earnings › Payout settings. */
 export function UpiCard() {
   const { data, isError, refetch } = useHostUpi();
+  const { open: proOpen } = useHostPro();
   const [open, setOpen] = useState(false);
   if (!data && !isError) return null;
+  if (!proOpen && !data?.upi_id) return null;
   return (
     <div className="rounded-2xl border border-white/10 bg-[#121426] p-5">
       <h3 className="text-sm font-semibold text-white">
@@ -341,7 +343,7 @@ export function PaymentModeField({
   oneTime: boolean;
   hasPass: boolean;
 }) {
-  const { locked } = useHostPro();
+  const { locked, open: proOpen } = useHostPro();
   const { data: upi } = useHostUpi();
   const [sheet, setSheet] = useState<"pro" | "upi" | null>(null);
 
@@ -350,6 +352,8 @@ export function PaymentModeField({
   );
   const needsPro = locked && !(tryLeft && oneTime);
   const on = value === "upi";
+  // An event already set to UPI keeps its choice.
+  if (!proOpen && !on) return null;
 
   const pickUpi = () => {
     if (on || hasPass) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   useAnswerUpiPayment,
@@ -8,7 +8,12 @@ import {
   type UpiAnswer,
 } from "~/hooks/useHostUpi";
 import { formatIST } from "~/lib/datetime";
-import { upiErrorText, upiStatusText, type UpiToConfirm } from "~/lib/upi";
+import {
+  getUpiProof,
+  upiErrorText,
+  upiStatusText,
+  type UpiToConfirm,
+} from "~/lib/upi";
 
 const rupees = (cents: number) =>
   `₹${(cents / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -22,6 +27,58 @@ const MAIN =
 const REFUND_DAYS = 3;
 const refundBy = (dueAt: string) =>
   new Date(new Date(dueAt).getTime() + REFUND_DAYS * 24 * 3600 * 1000);
+
+/** The guest's screenshot, fetched on request. It is not proof of payment. */
+function Screenshot({ bookingId }: { bookingId: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(
+    () => () => {
+      if (url) URL.revokeObjectURL(url);
+    },
+    [url],
+  );
+
+  const toggle = async () => {
+    if (url) return setUrl(null);
+    setBusy(true);
+    try {
+      setUrl(URL.createObjectURL(await getUpiProof(bookingId)));
+    } catch {
+      toast.error("Couldn't open the screenshot. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={() => void toggle()}
+        disabled={busy}
+        className="text-xs font-semibold text-[#D8B4FE] underline-offset-4 hover:underline disabled:opacity-50"
+      >
+        {busy ? "Opening…" : url ? "Hide screenshot" : "View screenshot"}
+      </button>
+      {url && (
+        <>
+          {/* A blob URL: next/image can't optimise it. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={url}
+            alt="The guest's payment screenshot"
+            className="mt-2 max-h-96 rounded-xl border border-white/10"
+          />
+          <p className="mt-1 text-xs text-white/50">
+            Screenshots can be edited. Check the money in your own UPI app.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
 
 function Row({ p }: { p: UpiToConfirm }) {
   const answer = useAnswerUpiPayment();
@@ -88,6 +145,7 @@ function Row({ p }: { p: UpiToConfirm }) {
             </span>
             {p.claimed_at && ` · ${formatIST(p.claimed_at, "d MMM, h:mm a")}`}
           </p>
+          {p.has_proof && <Screenshot bookingId={p.booking_id} />}
           {p.refund_reference && (
             <p className="mt-0.5 text-xs text-white/70">
               Your refund{" "}

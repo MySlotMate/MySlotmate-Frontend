@@ -21,6 +21,7 @@ import {
   confirmUpiRefund,
   upiErrorText,
   upiLink,
+  uploadUpiProof,
 } from "~/lib/upi";
 
 export const runtime = "edge";
@@ -56,6 +57,7 @@ function PaidForm({
   onDone: () => void;
 }) {
   const [ref, setRef] = useState(reference ?? "");
+  const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +69,16 @@ function PaidForm({
     setBusy(true);
     setError(null);
     try {
+      if (file && file.size > 5 * 1024 * 1024) {
+        setError("The screenshot must be 5 MB or smaller.");
+        return;
+      }
       await claimUpiPayment(bookingId, ref);
+      // After the claim: an optional screenshot must never hold it up.
+      if (file)
+        await uploadUpiProof(bookingId, file).catch(() =>
+          toast.error("Payment sent, but the screenshot didn't upload."),
+        );
       onDone();
     } catch (err) {
       setError(upiErrorText(err, "That didn't go through. Please try again."));
@@ -108,6 +119,22 @@ function PaidForm({
         Open the payment in your UPI app. It&apos;s called UTR, UPI transaction
         ID or UPI Ref No.
       </p>
+      <label
+        htmlFor="upi-proof"
+        className="mt-4 block text-sm font-medium text-white/80"
+      >
+        Payment screenshot (optional)
+      </label>
+      <input
+        id="upi-proof"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        onChange={(e) => {
+          setFile(e.target.files?.[0] ?? null);
+          setError(null);
+        }}
+        className="mt-2 w-full text-sm text-white/70 file:mr-3 file:rounded-full file:border-0 file:bg-white/10 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white"
+      />
       {error && (
         <p role="alert" className="mt-2 text-sm text-red-400">
           {error}

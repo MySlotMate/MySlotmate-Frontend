@@ -106,6 +106,8 @@ export interface UpiToConfirm {
   dispute_by: "host" | "guest" | null;
   /** The host never confirmed getting this money, so may say it didn't come. */
   can_dispute: boolean;
+  /** The guest added a payment screenshot. */
+  has_proof: boolean;
 }
 
 export interface HostUpiPayments {
@@ -122,6 +124,24 @@ export const claimUpiPayment = (bookingId: string, reference: string) =>
     method: "POST",
     data: { reference },
   });
+
+/** An optional screenshot of the payment, for the host to compare. */
+export const uploadUpiProof = (bookingId: string, file: File) => {
+  const form = new FormData();
+  form.append("file", file);
+  // Let the browser set the multipart boundary (as uploadFiles does).
+  return apiFetch<null>(`/upi-proofs/${bookingId}`, {
+    method: "POST",
+    data: form,
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+};
+
+/** The screenshot itself, for the event owner. The route needs the token. */
+export const getUpiProof = async (bookingId: string) =>
+  (await apiFetch<never>(`/host/upi/payments/${bookingId}/proof`, {
+    responseType: "blob",
+  })) as unknown as Blob;
 
 export const getHostUpiPayments = () =>
   apiFetch<HostUpiPayments>("/host/upi/payments").then((r) => r.data);

@@ -27,8 +27,9 @@ const FREE = [
 const DAY = 86_400_000;
 
 export default function SubscriptionPage() {
-  const { data, isLoading } = useHostPro();
+  const { data, isLoading, open } = useHostPro();
   const { isVerified, isLoading: tierLoading } = useHostTier();
+  const closed = Boolean(data) && !open;
   const until = data?.active_until;
   const renews = data?.autopay && data.autopay.status !== "failed";
   const daysLeft = until
@@ -43,41 +44,45 @@ export default function SubscriptionPage() {
       <p className="mt-1 text-sm text-[#A5A8C3]" aria-live="polite">
         {isLoading || !data
           ? "Hosting is free. Pro adds more tools."
-          : data.active && renews
-            ? "You're on Pro."
-            : data.active && until
-              ? `You're on Pro until ${proDate(until)}.${daysLeft <= 7 ? " Add more time below to keep it." : ""}`
-              : until
-                ? `Your Pro ended on ${proDate(until)}. What you already set up still works.`
-                : "You're on the Free plan. Pro adds more tools."}
+          : closed
+            ? "Hosting is free. Pro isn't open to you yet."
+            : data.active && renews
+              ? "You're on Pro."
+              : data.active && until
+                ? `You're on Pro until ${proDate(until)}.${daysLeft <= 7 ? " Add more time below to keep it." : ""}`
+                : until
+                  ? `Your Pro ended on ${proDate(until)}. What you already set up still works.`
+                  : "You're on the Free plan. Pro adds more tools."}
       </p>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <section
-          aria-labelledby="plan-pro"
-          className="rounded-3xl border border-[#A020F0]/60 bg-gradient-to-br from-[#241333] via-[#121426] to-[#121426] p-5 sm:p-7 md:order-2"
-        >
-          <div className="flex items-center justify-between">
-            <h2
-              id="plan-pro"
-              className="font-outfit flex items-center gap-2 text-2xl font-semibold text-white"
-            >
-              <Crown className="h-6 w-6 text-[#D8B4FE]" aria-hidden /> Pro
-            </h2>
-            {data?.active && <Current />}
-          </div>
-          <div className="mt-5">
-            <ProCheckout />
-          </div>
-          <p className="mt-6 text-sm font-semibold text-white">
-            Everything in Free, plus
-          </p>
-          <ul className="mt-3 space-y-3">
-            {Object.values(PRO_FEATURES).map((f) => (
-              <PlanLine key={f.title} {...f} />
-            ))}
-          </ul>
-        </section>
+        {!closed && (
+          <section
+            aria-labelledby="plan-pro"
+            className="rounded-3xl border border-[#A020F0]/60 bg-gradient-to-br from-[#241333] via-[#121426] to-[#121426] p-5 sm:p-7 md:order-2"
+          >
+            <div className="flex items-center justify-between">
+              <h2
+                id="plan-pro"
+                className="font-outfit flex items-center gap-2 text-2xl font-semibold text-white"
+              >
+                <Crown className="h-6 w-6 text-[#D8B4FE]" aria-hidden /> Pro
+              </h2>
+              {data?.active && <Current />}
+            </div>
+            <div className="mt-5">
+              <ProCheckout />
+            </div>
+            <p className="mt-6 text-sm font-semibold text-white">
+              Everything in Free, plus
+            </p>
+            <ul className="mt-3 space-y-3">
+              {Object.values(PRO_FEATURES).map((f) => (
+                <PlanLine key={f.title} {...f} />
+              ))}
+            </ul>
+          </section>
+        )}
 
         <section
           aria-labelledby="plan-free"
@@ -103,7 +108,7 @@ export default function SubscriptionPage() {
         </section>
       </div>
 
-      {!tierLoading && !isVerified && (
+      {!closed && !tierLoading && !isVerified && (
         <p className="mt-4 text-sm text-[#A5A8C3]">
           Pro doesn&apos;t replace verification. To charge guests on either
           plan,{" "}

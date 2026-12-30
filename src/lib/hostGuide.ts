@@ -341,7 +341,7 @@ const CURRENT_GUIDE: GuideSection[] = [
   {
     id: "pro",
     title: "Free and Pro",
-    summary: `Hosting is free. Pro adds more tools for ${PRO_MONTHLY_PRICE} a month, GST included.`,
+    summary: `Hosting is free. Pro adds more tools for ${PRO_MONTHLY_PRICE} a month.`,
     where: { label: "Subscription", href: "/host-dashboard/subscription" },
     steps: [
       {

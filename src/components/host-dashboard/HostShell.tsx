@@ -47,6 +47,7 @@ import { useIdToken } from "~/hooks/useIdToken";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
 import { clearStoredAuth, setStoredHostId } from "~/lib/auth-storage";
 import { BOOST_ENABLED } from "~/lib/boost";
+import { useHostPro } from "~/hooks/useHostPro";
 import { usePromotersAccess } from "~/hooks/usePromotersAccess";
 import { BOOST_PLAN_ENABLED } from "~/lib/boostPlan";
 import { WalletDisplay } from "../wallet";
@@ -200,6 +201,9 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
     attention?.find((a) => a.type === "unread_message")?.count ?? 0;
   const { data: pendingRequests = 0 } = useHostPendingJoinRequestCount(idToken);
   const { data: promotersOn = false } = usePromotersAccess(Boolean(hostId));
+  const { data: pro, open: proOpen } = useHostPro();
+  // Past payments keep the page, for their invoices.
+  const showSubscription = proOpen || Boolean(pro?.payments.length);
 
   // Close the sheet whenever the route changes.
   useEffect(() => setMenuOpen(false), [path]);
@@ -253,7 +257,7 @@ export default function HostShell({ children }: { children: React.ReactNode }) {
         ...(promotersOn ? [PROMOTERS] : []),
         ...(hasCoHosting ? [CO_HOSTS] : []),
         PROFILE,
-        SUBSCRIPTION,
+        ...(showSubscription ? [SUBSCRIPTION] : []),
       ],
     },
   ];

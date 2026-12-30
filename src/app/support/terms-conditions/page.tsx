@@ -234,9 +234,10 @@ const sections: TermSection[] = [
                 5.5 Pro Plan and Automatic Renewal
               </p>
               <p>
-                Pro is an optional paid plan. You can pay once, or choose
-                automatic renewal and approve it in your UPI app or with your
-                card. If you choose automatic renewal:
+                Pro is an optional paid plan. Its price is shown before GST. GST
+                is added when you pay, and you see the total first. You can pay
+                once, or choose automatic renewal and approve it in your UPI app
+                or with your card. If you choose automatic renewal:
               </p>
               <ul className="mt-2 ml-2 list-inside list-disc space-y-1">
                 <li>

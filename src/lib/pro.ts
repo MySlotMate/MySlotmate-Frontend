@@ -9,13 +9,17 @@ import { apiFetch } from "~/lib/api";
 export const SUBSCRIPTION_HREF = "/host-dashboard/subscription";
 
 /** For public pages, which can't ask the server. Same as Go's ProPlans. */
-export const PRO_MONTHLY_PRICE = "₹199";
+export const PRO_MONTHLY_PRICE = "₹199 + GST";
 
 export type ProPlanId = "monthly" | "yearly";
 
 export interface ProPlan {
   id: ProPlanId;
+  /** Before GST. */
   price_cents: number;
+  gst_cents: number;
+  /** What the host is charged. */
+  total_cents: number;
   months: number;
 }
 
@@ -42,6 +46,8 @@ export interface ProAutopay {
 }
 
 export interface ProStatus {
+  /** False while our team hasn't opened Pro to this host. */
+  available?: boolean;
   active: boolean;
   plan: ProPlanId | null;
   active_until: string | null;
@@ -142,6 +148,15 @@ export const proDate = (iso: string) =>
     year: "numeric",
     timeZone: "Asia/Kolkata",
   });
+
+/**
+ * Whether to show this host Pro and direct UPI at all: it's open to them, or
+ * they already pay for it.
+ */
+export const proOpen = (s: ProStatus) =>
+  s.available !== false ||
+  s.active ||
+  Boolean(s.autopay && s.autopay.status !== "failed");
 
 /** What a year saves over paying monthly, in whole percent. */
 export function yearlySaving(plans: ProPlan[]): number {

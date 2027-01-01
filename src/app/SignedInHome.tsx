@@ -34,7 +34,13 @@ export default function SignedInHome({
       <main
         className="flex min-h-screen flex-col items-center overflow-x-clip bg-[#080914] text-white max-md:pb-28"
       >
-        {appChrome ? <components.Navbar dark /> : <WebsiteNav />}
+        {appChrome ? (
+          <components.Navbar dark />
+        ) : (
+          <div className="msm-visitor-nav w-full">
+            <WebsiteNav />
+          </div>
+        )}
 
         {/* The hero carousel uses h2s, so the page's one H1 is for screen readers and search. */}
         <h1 className="sr-only">

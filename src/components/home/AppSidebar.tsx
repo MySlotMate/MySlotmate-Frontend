@@ -17,7 +17,12 @@ export default function AppSidebar() {
 
   // Logged-out visitors get the public website at "/", which has its own nav.
   if (path === "/")
-    return mounted && userId ? <HomeSidebar active="home" /> : null;
+    return mounted && userId ? (
+      <HomeSidebar active="home" />
+    ) : (
+      // Same height as HomeSidebar's header, so the feed doesn't jump.
+      <div className="msm-authed-only sticky top-0 z-[210] h-[69px] border-b border-white/[0.06] bg-[#080914]" />
+    );
   if (path === "/explore") return <HomeSidebar active="explore" />;
   if (path === "/activities") return <HomeSidebar active="journey" />;
   if (path === "/profile") return <HomeSidebar active="profile" />;

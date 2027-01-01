@@ -694,6 +694,18 @@ button,
 html[data-authed] .msm-visitor-only {
   visibility: hidden;
 }
+html[data-authed] .msm-visitor-nav {
+  display: none;
+}
+/* Holds the app header's place until it mounts (see AppSidebar). */
+.msm-authed-only {
+  display: none;
+}
+@media (min-width: 768px) {
+  html[data-authed] .msm-authed-only {
+    display: block;
+  }
+}
 
 /* Popups: while any overlay tagged .msm-modal is on screen, the page behind
    it stays put. The page scrolls on <html> (it has its own overflow-x), so

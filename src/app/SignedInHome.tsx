@@ -1,7 +1,5 @@
 "use client";
 import * as components from "../components";
-import { useLayoutEffect, useRef } from "react";
-import gsap from "gsap";
 import { MoodProvider } from "~/context/MoodContext";
 import WebsiteNav from "~/components/website/WebsiteNav";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
@@ -10,8 +8,8 @@ import type { EventDTO, PublicHostProfileDTO } from "~/lib/api";
 import type { HomepageMarketingConfig } from "~/components/home/ShowcaseSections";
 
 /**
- * The signed-in home feed. Its own module so HomeClient loads it (and gsap,
- * the navbar, the feed) with next/dynamic only for signed-in users: the
+ * The signed-in home feed. Its own module so HomeClient loads it (the navbar,
+ * the feed) with next/dynamic only for signed-in users: the
  * logged-out homepage that ad traffic lands on never downloads it
  * (CRO report S1).
  */
@@ -26,37 +24,14 @@ export default function SignedInHome({
   initialMarketingConfig: HomepageMarketingConfig | null;
   featuredIds: string[] | null;
 }) {
-  const mainRef = useRef<HTMLElement>(null);
   // Signed-out visitors get no app sidebar (AppSidebar), so they need the
   // website header with "Log in"; same split as the event page.
   const { userId } = useStoredAuth();
   const appChrome = useHydrated() && Boolean(userId);
 
-  useLayoutEffect(() => {
-    const ctx = gsap.context(() => {
-      const fadeElements = gsap.utils.toArray<HTMLElement>(".scroll-fade");
-
-      fadeElements.forEach((el) => {
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: 24 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.75,
-            ease: "power2.out",
-          },
-        );
-      });
-    }, mainRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
     <MoodProvider>
       <main
-        ref={mainRef}
         className="flex min-h-screen flex-col items-center overflow-x-clip bg-[#080914] text-white max-md:pb-28"
       >
         {appChrome ? <components.Navbar dark /> : <WebsiteNav />}
@@ -66,7 +41,7 @@ export default function SignedInHome({
           Book events, treks and workshops across Northeast India
         </h1>
 
-        <div className="scroll-fade w-full">
+        <div className="w-full">
           <components.Home.HomeFeed
             initialEvents={initialEvents}
             initialHosts={initialHosts}
@@ -86,7 +61,7 @@ export default function SignedInHome({
           </div> */}
         </div>
 
-        <div className="scroll-fade flex w-full flex-col gap-14">
+        <div className="flex w-full flex-col gap-14">
           <components.Home.Footer dark />
         </div>
       </main>

@@ -152,12 +152,14 @@ export function useMyHost(userId: string | null) {
 export function useListHosts(
   initialData?: api.Envelope<api.PublicHostProfileDTO[]>,
 ) {
+  // An empty seed means the server fetch failed: let the browser fetch.
+  const seed = initialData?.data.length ? initialData : undefined;
   return useQuery({
     queryKey: queryKeys.listHosts,
     queryFn: () => api.listHosts(),
     staleTime: 5 * 60 * 1000,
-    initialData,
-    initialDataUpdatedAt: initialData ? Date.now() : undefined,
+    initialData: seed,
+    initialDataUpdatedAt: seed ? Date.now() : undefined,
     select: (res) => res.data,
   });
 }
@@ -165,12 +167,14 @@ export function useListHosts(
 export function useListPublicEvents(
   initialData?: api.Envelope<api.EventDTO[]>,
 ) {
+  // An empty seed means the server fetch failed: let the browser fetch.
+  const seed = initialData?.data.length ? initialData : undefined;
   return useQuery({
     queryKey: queryKeys.listPublicEvents,
     queryFn: () => api.listPublicEvents(),
     staleTime: 5 * 60 * 1000,
-    initialData,
-    initialDataUpdatedAt: initialData ? Date.now() : undefined,
+    initialData: seed,
+    initialDataUpdatedAt: seed ? Date.now() : undefined,
     select: (res) => res.data,
   });
 }

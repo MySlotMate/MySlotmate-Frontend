@@ -38,6 +38,18 @@ type HomeClientProps = {
   featuredIds: string[] | null;
 };
 
+/**
+ * The pre-paint flag (layout.tsx) hides the visitor header for signed-in
+ * users. Drop it only for a visitor who turns out to be signed out.
+ */
+function useClearAuthedFlag() {
+  const { userId } = useStoredAuth();
+  const hydrated = useHydrated();
+  useEffect(() => {
+    if (hydrated && !userId) delete document.documentElement.dataset.authed;
+  }, [hydrated, userId]);
+}
+
 function OpenHome({
   initialEvents,
   initialHosts,
@@ -46,10 +58,7 @@ function OpenHome({
   featuredIds,
 }: HomeClientProps) {
   useBookingFee(initialBookingFee);
-  // The pre-paint flag (layout.tsx) only matters to the landing page.
-  useEffect(() => {
-    delete document.documentElement.dataset.authed;
-  }, []);
+  useClearAuthedFlag();
   return (
     <ProductHome
       initialEvents={initialEvents}
@@ -77,11 +86,7 @@ function LandingOrFeed({
   // goes straight to the feed instead of flashing the public site.
   const hydrated = useHydrated();
   const showFeed = hydrated && Boolean(userId);
-  // The pre-paint flag (layout.tsx) hides the public site for signed-in
-  // users. Drop it only for a visitor who turns out to be signed out.
-  useEffect(() => {
-    if (hydrated && !userId) delete document.documentElement.dataset.authed;
-  }, [hydrated, userId]);
+  useClearAuthedFlag();
 
   if (!showFeed) {
     return (

@@ -26,6 +26,7 @@ import { tinyImage } from "~/lib/image";
 import { useConnections } from "~/lib/connections";
 import { useListTimeAction } from "~/hooks/useListTimeAction";
 import { useStoredAuth } from "~/hooks/useStoredAuth";
+import { useHydrated } from "~/hooks/useHydrated";
 import { useNotifications } from "~/hooks/useNotifications";
 import {
   categoriesFor,
@@ -250,7 +251,10 @@ export function MobileHero({
   // the real one. The neighbours peeking in on both sides are copies too, so
   // the view is identical across the jump and the loop can't be seen. Copies
   // on one side only changed the peeking neighbour on the jump.
-  const looping = count > 1;
+  // The copies wait for hydration: the server HTML can't scroll past the
+  // leading one, so it would show first and then snap.
+  const hydrated = useHydrated();
+  const looping = hydrated && count > 1;
   const slides = looping
     ? [events[count - 1]!, ...events, events[0]!, events[1 % count]!]
     : events;
@@ -678,7 +682,7 @@ export default function HomeFeed({
   const { userId } = useStoredAuth();
   const { unreadCount } = useNotifications();
 
-  const { data: events } = useListPublicEvents(
+  const { data: events, isPending: eventsPending } = useListPublicEvents(
     initialEvents ? { success: true, data: initialEvents } : undefined,
   );
   const { data: hosts } = useListHosts(
@@ -873,350 +877,367 @@ export default function HomeFeed({
         </Link>
       </div>
 
-      <MobileHero events={featured} hostById={hostById} />
-      <Hero events={featured} />
+      {eventsPending ? (
+        // No events from the server: hold the page so the sections below
+        // don't show first and then get pushed down.
+        <div className="min-h-screen animate-pulse px-5 pt-4 lg:px-10">
+          <div className="mx-auto h-[420px] max-w-[1200px] rounded-2xl bg-white/[0.06]" />
+          <div className="mx-auto mt-10 h-40 max-w-[1200px] rounded-2xl bg-white/[0.06]" />
+        </div>
+      ) : (
+        <>
+          <MobileHero events={featured} hostById={hostById} />
+          <Hero events={featured} />
 
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-5 pt-8 pb-16 md:gap-24 md:px-6 md:pt-16 md:pb-20 lg:px-10">
-        {nextPlan && <NextPlan event={nextPlan.event} at={nextPlan.at} />}
+          <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 px-5 pt-8 pb-16 md:gap-24 md:px-6 md:pt-16 md:pb-20 lg:px-10">
+            {nextPlan && <NextPlan event={nextPlan.event} at={nextPlan.at} />}
 
-        {fromConnections.length > 0 && (
-          <section>
-            <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
-              <div>
-                <h2 className="font-outfit text-[22px] leading-tight font-semibold tracking-[-0.01em] text-white md:text-[28px]">
-                  From your connections
-                </h2>
-                <div className="mt-2 flex items-center gap-2">
-                  <div className="flex -space-x-2">
-                    {connectedHosts.slice(0, 5).map((h) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        key={h.id}
-                        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-                        src={h.avatar_url || "/assets/home/profile1.png"}
-                        alt=""
-                        className="h-6 w-6 rounded-full object-cover ring-2 ring-[#080914]"
-                      />
-                    ))}
+            {fromConnections.length > 0 && (
+              <section>
+                <div className="mb-6 flex items-end justify-between gap-4 md:mb-8">
+                  <div>
+                    <h2 className="font-outfit text-[22px] leading-tight font-semibold tracking-[-0.01em] text-white md:text-[28px]">
+                      From your connections
+                    </h2>
+                    <div className="mt-2 flex items-center gap-2">
+                      <div className="flex -space-x-2">
+                        {connectedHosts.slice(0, 5).map((h) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            key={h.id}
+                            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+                            src={h.avatar_url || "/assets/home/profile1.png"}
+                            alt=""
+                            className="h-6 w-6 rounded-full object-cover ring-2 ring-[#080914]"
+                          />
+                        ))}
+                      </div>
+                      <p className="text-sm text-white/55">
+                        What the people you&apos;re connected with are hosting
+                      </p>
+                    </div>
                   </div>
-                  <p className="text-sm text-white/55">
-                    What the people you&apos;re connected with are hosting
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/profile"
-                className="group hidden shrink-0 items-center gap-1 text-sm font-semibold text-white/60 transition hover:text-white sm:flex"
-              >
-                Manage
-                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-              </Link>
-            </div>
-            <div className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
-              {fromConnections.slice(0, 4).map((e, i) => (
-                <div
-                  key={e.id}
-                  className="flex w-[46%] shrink-0 snap-start sm:w-[34%] md:w-auto"
-                >
-                  <SlotCard
-                    event={e}
-                    host={hostById.get(e.host_id)}
-                    index={i}
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {experienceCats.length > 0 && (
-          <section>
-            <SectionHeader
-              title="Explore by vibe"
-              href="/explore?type=experiences"
-            />
-            <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
-              {experienceCats.map((c) => (
-                <VibeTile key={c.key} category={c} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {trending.length > 0 && (
-          <section>
-            <SectionHeader
-              title="Trending this month"
-              href="/explore?type=experiences"
-              linkLabel="See more"
-            />
-            {/* One swipeable row: four in view on desktop, arrows on the sides */}
-            <div className="relative">
-              <div
-                ref={trendingRef}
-                onScroll={(ev) => {
-                  const r = ev.currentTarget;
-                  setTrendEdge({
-                    start: r.scrollLeft <= 4,
-                    end: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4,
-                  });
-                }}
-                className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:gap-6 md:px-0 [&::-webkit-scrollbar]:hidden"
-              >
-                {trending.map((e, i) => (
-                  <div
-                    key={e.id}
-                    className="flex w-[46%] shrink-0 snap-start sm:w-[34%] md:w-[calc((100%-24px)/2)] lg:w-[calc((100%-72px)/4)]"
-                  >
-                    <SlotCard
-                      event={e}
-                      host={hostById.get(e.host_id)}
-                      index={i}
-                    />
-                  </div>
-                ))}
-              </div>
-              {trending.length > 4 && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Scroll back"
-                    onClick={() => scrollTrending(-1)}
-                    className={`absolute top-[38%] left-0 z-10 hidden h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#121426]/90 text-white shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur transition hover:bg-[#1B1D33] md:flex ${
-                      trendEdge.start ? "pointer-events-none opacity-0" : ""
-                    }`}
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Scroll forward"
-                    onClick={() => scrollTrending(1)}
-                    className={`absolute top-[38%] right-0 z-10 hidden h-11 w-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#121426]/90 text-white shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur transition hover:bg-[#1B1D33] md:flex ${
-                      trendEdge.end ? "pointer-events-none opacity-0" : ""
-                    }`}
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </>
-              )}
-            </div>
-          </section>
-        )}
-
-        {topHosts.length > 0 && (
-          <section>
-            <SectionHeader title="Hosts on Myslotmate" href="/explore?type=hosts" />
-            <div className="-mx-5 flex gap-6 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:gap-8 md:px-0 [&::-webkit-scrollbar]:hidden">
-              {topHosts.map((h) => {
-                const rating = ratingOf(h.avg_rating_override ?? h.avg_rating);
-                return (
                   <Link
-                    key={h.id}
-                    href={`/host/${h.slug}`}
-                    className="group flex w-[88px] shrink-0 flex-col items-center text-center md:w-[112px]"
+                    href="/profile"
+                    className="group hidden shrink-0 items-center gap-1 text-sm font-semibold text-white/60 transition hover:text-white sm:flex"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={
-                        // Some hosts have avatar_url = "".
-                        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-                        h.avatar_url || "/assets/home/avatar-placeholder.svg"
-                      }
-                      alt=""
-                      loading="lazy"
-                      className="h-[88px] w-[88px] rounded-full object-cover ring-1 ring-white/10 transition group-hover:ring-white/40 md:h-[112px] md:w-[112px]"
-                    />
-                    <span className="mt-3 flex w-full items-center justify-center gap-1 text-sm font-medium text-white">
-                      <span className="truncate">{h.first_name}</span>
-                      {h.is_identity_verified && (
-                        <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#A020F0]" />
-                      )}
-                    </span>
-                    {rating && (
-                      <span className="mt-0.5 flex items-center gap-1 text-xs text-white/45">
-                        <Star className="h-3 w-3 fill-current" />
-                        {rating}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
-
-        {/* 1:1 sessions: a short intro and the next few sessions to book */}
-        {sessions.length > 0 && (
-          <section className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-12">
-            <div className="flex flex-col items-start">
-              <p className="text-xs font-semibold tracking-[0.14em] text-[#D8B4FE] uppercase">
-                1:1 sessions
-              </p>
-              <div className="mt-2 flex w-full items-end justify-between gap-4 lg:block">
-                <h2 className="font-outfit text-[22px] leading-tight font-semibold tracking-[-0.01em] text-white md:text-[32px] lg:mt-1">
-                  Learn from someone who&apos;s done it.
-                </h2>
-                <Link
-                  href="/explore?type=sessions"
-                  className="shrink-0 text-sm font-semibold text-white/60 lg:hidden"
-                >
-                  See all
-                </Link>
-              </div>
-              <p className="mt-3 hidden text-[15px] leading-6 text-white/55 lg:block">
-                Private time with mentors, coaches and teachers. Pick a slot
-                that suits you and it&apos;s just the two of you.
-              </p>
-              {sessionCats.length > 0 && (
-                <div className="mt-4 -mr-5 flex w-[calc(100%+20px)] gap-2 overflow-x-auto pr-5 [scrollbar-width:none] lg:mt-5 lg:mr-0 lg:w-auto lg:flex-wrap lg:overflow-visible lg:pr-0 [&::-webkit-scrollbar]:hidden">
-                  {sessionCats.map((c) => (
-                    <Link
-                      key={c.key}
-                      href={`/explore?type=sessions&cat=${c.key}`}
-                      className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 px-3.5 text-[13px] font-medium whitespace-nowrap text-white/75 transition hover:border-white/30 hover:text-white"
-                    >
-                      <c.icon className="h-3.5 w-3.5 text-[#D8B4FE]" />
-                      {c.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-              <Link
-                href="/explore?type=sessions"
-                className="mt-6 hidden h-11 items-center gap-2 rounded-full border border-white/15 px-5 text-sm font-semibold text-white transition hover:bg-white/[0.06] lg:flex"
-              >
-                See all {sessionCount} sessions
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2 md:gap-4">
-              {sessions.map((e) => (
-                <SessionCard
-                  key={e.id}
-                  event={e}
-                  host={hostById.get(e.host_id)}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Host call-to-action */}
-        <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#3B1772] via-[#1D1140] to-[#100E1C] ring-1 ring-white/10">
-          <div className="pointer-events-none absolute -top-32 -left-24 h-80 w-80 rounded-full bg-[#A020F0]/30 blur-3xl" />
-          <div className="pointer-events-none absolute -right-20 -bottom-40 h-80 w-80 rounded-full bg-[#F472B6]/15 blur-3xl" />
-
-          <div className="relative grid md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
-            {/* Illustration in its own window (it has a dark backdrop) */}
-            <div className="order-1 p-3 md:order-2 md:p-4 md:pl-0">
-              <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-[24px] bg-[#100E1C] ring-1 ring-white/[0.06] sm:h-64 md:h-full md:min-h-[340px]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/assets/illustrations/approved/host-setting-the-stage.webp"
-                  alt="A host stringing lights over a pottery table as a guest arrives with a plant"
-                  loading="lazy"
-                  className="h-full w-full object-cover object-[50%_45%] md:object-contain"
-                />
-              </div>
-            </div>
-
-            <div className="order-2 flex flex-col px-5 pt-2 pb-6 md:order-1 md:justify-center md:p-12">
-              <span className="flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-[#E9D8FD] uppercase">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#F472B6]" />
-                {isHost ? "For hosts" : "Host on Myslotmate"}
-              </span>
-              <h2 className="font-outfit mt-3 text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-white md:mt-4 md:text-[40px]">
-                {isHost ? (
-                  <>
-                    Got your next idea?{" "}
-                    <span className="text-[#D8B4FE]">
-                      Put it on the calendar.
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    Turn what you love into{" "}
-                    <span className="text-[#D8B4FE]">
-                      something people book.
-                    </span>
-                  </>
-                )}
-              </h2>
-              <p className="mt-2 max-w-md text-[14px] leading-6 text-white/60 md:mt-3 md:text-[15px]">
-                {hostInReview
-                  ? "Your host application is being reviewed. Meanwhile, you can host free events."
-                  : isHost
-                    ? "Publish in minutes, share one link, and welcome guests at the door."
-                    : "Start with a free event today. Get verified when you're ready to sell tickets."}
-              </p>
-
-              {!hostInReview && (
-                <ol className="mt-6 hidden flex-wrap items-center gap-2 sm:flex">
-                  {(isHost
-                    ? [
-                        [Plus, "Create"],
-                        [Share2, "Share"],
-                        [ScanLine, "Check in"],
-                      ]
-                    : [
-                        [Plus, "Create for free"],
-                        [Share2, "Share your link"],
-                        [BadgeCheck, "Get verified"],
-                      ]
-                  ).map(([Icon, label], i, all) => {
-                    const StepIcon = Icon as typeof Plus;
-                    return (
-                      <li
-                        key={label as string}
-                        className="flex items-center gap-2"
-                      >
-                        <span className="flex h-10 items-center gap-2 rounded-full bg-white/[0.08] pr-4 pl-1.5 text-sm font-medium text-white ring-1 ring-white/10">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#A020F0]/40 text-[#F3E8FF]">
-                            <StepIcon className="h-3.5 w-3.5" />
-                          </span>
-                          {label as string}
-                        </span>
-                        {i < all.length - 1 && (
-                          <ChevronRight className="hidden h-4 w-4 text-white/30 sm:block" />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
-              )}
-
-              <div className="mt-5 flex items-center gap-4 sm:mt-8 sm:gap-5">
-                <button
-                  type="button"
-                  onClick={handleListTimeClick}
-                  className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold whitespace-nowrap text-[#080914] shadow-[0_12px_40px_-12px_rgba(255,255,255,0.5)] transition hover:bg-white/90 sm:h-12 sm:px-7 sm:text-[15px]"
-                >
-                  <Ticket className="h-4 w-4" />
-                  {isHost ? "Create an event" : "Host an event"}
-                </button>
-                {isHost ? (
-                  <Link
-                    href="/host-with-us"
-                    className="group flex items-center justify-center gap-1 text-[13px] font-semibold whitespace-nowrap text-white/70 transition hover:text-white sm:text-sm"
-                  >
-                    How hosting works
+                    Manage
                     <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
                   </Link>
-                ) : (
-                  <BecomeHostButton
-                    icon={
-                      <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-                    }
-                    className="group flex items-center justify-center gap-1 text-[13px] font-semibold whitespace-nowrap text-white/70 transition hover:text-white sm:text-sm"
-                  />
-                )}
+                </div>
+                <div className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
+                  {fromConnections.slice(0, 4).map((e, i) => (
+                    <div
+                      key={e.id}
+                      className="flex w-[46%] shrink-0 snap-start sm:w-[34%] md:w-auto"
+                    >
+                      <SlotCard
+                        event={e}
+                        host={hostById.get(e.host_id)}
+                        index={i}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {experienceCats.length > 0 && (
+              <section>
+                <SectionHeader
+                  title="Explore by vibe"
+                  href="/explore?type=experiences"
+                />
+                <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0 lg:grid-cols-6 [&::-webkit-scrollbar]:hidden">
+                  {experienceCats.map((c) => (
+                    <VibeTile key={c.key} category={c} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {trending.length > 0 && (
+              <section>
+                <SectionHeader
+                  title="Trending this month"
+                  href="/explore?type=experiences"
+                  linkLabel="See more"
+                />
+                {/* One swipeable row: four in view on desktop, arrows on the sides */}
+                <div className="relative">
+                  <div
+                    ref={trendingRef}
+                    onScroll={(ev) => {
+                      const r = ev.currentTarget;
+                      setTrendEdge({
+                        start: r.scrollLeft <= 4,
+                        end: r.scrollLeft + r.clientWidth >= r.scrollWidth - 4,
+                      });
+                    }}
+                    className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:scroll-px-0 md:gap-6 md:px-0 [&::-webkit-scrollbar]:hidden"
+                  >
+                    {trending.map((e, i) => (
+                      <div
+                        key={e.id}
+                        className="flex w-[46%] shrink-0 snap-start sm:w-[34%] md:w-[calc((100%-24px)/2)] lg:w-[calc((100%-72px)/4)]"
+                      >
+                        <SlotCard
+                          event={e}
+                          host={hostById.get(e.host_id)}
+                          index={i}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  {trending.length > 4 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Scroll back"
+                        onClick={() => scrollTrending(-1)}
+                        className={`absolute top-[38%] left-0 z-10 hidden h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#121426]/90 text-white shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur transition hover:bg-[#1B1D33] md:flex ${
+                          trendEdge.start ? "pointer-events-none opacity-0" : ""
+                        }`}
+                      >
+                        <ChevronLeft className="h-5 w-5" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Scroll forward"
+                        onClick={() => scrollTrending(1)}
+                        className={`absolute top-[38%] right-0 z-10 hidden h-11 w-11 translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-[#121426]/90 text-white shadow-[0_10px_30px_rgba(0,0,0,0.6)] backdrop-blur transition hover:bg-[#1B1D33] md:flex ${
+                          trendEdge.end ? "pointer-events-none opacity-0" : ""
+                        }`}
+                      >
+                        <ChevronRight className="h-5 w-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {topHosts.length > 0 && (
+              <section>
+                <SectionHeader
+                  title="Hosts on Myslotmate"
+                  href="/explore?type=hosts"
+                />
+                <div className="-mx-5 flex gap-6 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:gap-8 md:px-0 [&::-webkit-scrollbar]:hidden">
+                  {topHosts.map((h) => {
+                    const rating = ratingOf(
+                      h.avg_rating_override ?? h.avg_rating,
+                    );
+                    return (
+                      <Link
+                        key={h.id}
+                        href={`/host/${h.slug}`}
+                        className="group flex w-[88px] shrink-0 flex-col items-center text-center md:w-[112px]"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={
+                            // Some hosts have avatar_url = "".
+                            // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+                            h.avatar_url ||
+                            "/assets/home/avatar-placeholder.svg"
+                          }
+                          alt=""
+                          loading="lazy"
+                          className="h-[88px] w-[88px] rounded-full object-cover ring-1 ring-white/10 transition group-hover:ring-white/40 md:h-[112px] md:w-[112px]"
+                        />
+                        <span className="mt-3 flex w-full items-center justify-center gap-1 text-sm font-medium text-white">
+                          <span className="truncate">{h.first_name}</span>
+                          {h.is_identity_verified && (
+                            <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-[#A020F0]" />
+                          )}
+                        </span>
+                        {rating && (
+                          <span className="mt-0.5 flex items-center gap-1 text-xs text-white/45">
+                            <Star className="h-3 w-3 fill-current" />
+                            {rating}
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            {/* 1:1 sessions: a short intro and the next few sessions to book */}
+            {sessions.length > 0 && (
+              <section className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] lg:gap-12">
+                <div className="flex flex-col items-start">
+                  <p className="text-xs font-semibold tracking-[0.14em] text-[#D8B4FE] uppercase">
+                    1:1 sessions
+                  </p>
+                  <div className="mt-2 flex w-full items-end justify-between gap-4 lg:block">
+                    <h2 className="font-outfit text-[22px] leading-tight font-semibold tracking-[-0.01em] text-white md:text-[32px] lg:mt-1">
+                      Learn from someone who&apos;s done it.
+                    </h2>
+                    <Link
+                      href="/explore?type=sessions"
+                      className="shrink-0 text-sm font-semibold text-white/60 lg:hidden"
+                    >
+                      See all
+                    </Link>
+                  </div>
+                  <p className="mt-3 hidden text-[15px] leading-6 text-white/55 lg:block">
+                    Private time with mentors, coaches and teachers. Pick a slot
+                    that suits you and it&apos;s just the two of you.
+                  </p>
+                  {sessionCats.length > 0 && (
+                    <div className="mt-4 -mr-5 flex w-[calc(100%+20px)] gap-2 overflow-x-auto pr-5 [scrollbar-width:none] lg:mt-5 lg:mr-0 lg:w-auto lg:flex-wrap lg:overflow-visible lg:pr-0 [&::-webkit-scrollbar]:hidden">
+                      {sessionCats.map((c) => (
+                        <Link
+                          key={c.key}
+                          href={`/explore?type=sessions&cat=${c.key}`}
+                          className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 px-3.5 text-[13px] font-medium whitespace-nowrap text-white/75 transition hover:border-white/30 hover:text-white"
+                        >
+                          <c.icon className="h-3.5 w-3.5 text-[#D8B4FE]" />
+                          {c.label}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                  <Link
+                    href="/explore?type=sessions"
+                    className="mt-6 hidden h-11 items-center gap-2 rounded-full border border-white/15 px-5 text-sm font-semibold text-white transition hover:bg-white/[0.06] lg:flex"
+                  >
+                    See all {sessionCount} sessions
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-2 md:gap-4">
+                  {sessions.map((e) => (
+                    <SessionCard
+                      key={e.id}
+                      event={e}
+                      host={hostById.get(e.host_id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Host call-to-action */}
+            <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#3B1772] via-[#1D1140] to-[#100E1C] ring-1 ring-white/10">
+              <div className="pointer-events-none absolute -top-32 -left-24 h-80 w-80 rounded-full bg-[#A020F0]/30 blur-3xl" />
+              <div className="pointer-events-none absolute -right-20 -bottom-40 h-80 w-80 rounded-full bg-[#F472B6]/15 blur-3xl" />
+
+              <div className="relative grid md:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)]">
+                {/* Illustration in its own window (it has a dark backdrop) */}
+                <div className="order-1 p-3 md:order-2 md:p-4 md:pl-0">
+                  <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-[24px] bg-[#100E1C] ring-1 ring-white/[0.06] sm:h-64 md:h-full md:min-h-[340px]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src="/assets/illustrations/approved/host-setting-the-stage.webp"
+                      alt="A host stringing lights over a pottery table as a guest arrives with a plant"
+                      loading="lazy"
+                      className="h-full w-full object-cover object-[50%_45%] md:object-contain"
+                    />
+                  </div>
+                </div>
+
+                <div className="order-2 flex flex-col px-5 pt-2 pb-6 md:order-1 md:justify-center md:p-12">
+                  <span className="flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-[0.14em] text-[#E9D8FD] uppercase">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#F472B6]" />
+                    {isHost ? "For hosts" : "Host on Myslotmate"}
+                  </span>
+                  <h2 className="font-outfit mt-3 text-[22px] leading-[1.15] font-semibold tracking-[-0.02em] text-white md:mt-4 md:text-[40px]">
+                    {isHost ? (
+                      <>
+                        Got your next idea?{" "}
+                        <span className="text-[#D8B4FE]">
+                          Put it on the calendar.
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        Turn what you love into{" "}
+                        <span className="text-[#D8B4FE]">
+                          something people book.
+                        </span>
+                      </>
+                    )}
+                  </h2>
+                  <p className="mt-2 max-w-md text-[14px] leading-6 text-white/60 md:mt-3 md:text-[15px]">
+                    {hostInReview
+                      ? "Your host application is being reviewed. Meanwhile, you can host free events."
+                      : isHost
+                        ? "Publish in minutes, share one link, and welcome guests at the door."
+                        : "Start with a free event today. Get verified when you're ready to sell tickets."}
+                  </p>
+
+                  {!hostInReview && (
+                    <ol className="mt-6 hidden flex-wrap items-center gap-2 sm:flex">
+                      {(isHost
+                        ? [
+                            [Plus, "Create"],
+                            [Share2, "Share"],
+                            [ScanLine, "Check in"],
+                          ]
+                        : [
+                            [Plus, "Create for free"],
+                            [Share2, "Share your link"],
+                            [BadgeCheck, "Get verified"],
+                          ]
+                      ).map(([Icon, label], i, all) => {
+                        const StepIcon = Icon as typeof Plus;
+                        return (
+                          <li
+                            key={label as string}
+                            className="flex items-center gap-2"
+                          >
+                            <span className="flex h-10 items-center gap-2 rounded-full bg-white/[0.08] pr-4 pl-1.5 text-sm font-medium text-white ring-1 ring-white/10">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#A020F0]/40 text-[#F3E8FF]">
+                                <StepIcon className="h-3.5 w-3.5" />
+                              </span>
+                              {label as string}
+                            </span>
+                            {i < all.length - 1 && (
+                              <ChevronRight className="hidden h-4 w-4 text-white/30 sm:block" />
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  )}
+
+                  <div className="mt-5 flex items-center gap-4 sm:mt-8 sm:gap-5">
+                    <button
+                      type="button"
+                      onClick={handleListTimeClick}
+                      className="flex h-11 shrink-0 items-center justify-center gap-2 rounded-full bg-white px-5 text-[14px] font-semibold whitespace-nowrap text-[#080914] shadow-[0_12px_40px_-12px_rgba(255,255,255,0.5)] transition hover:bg-white/90 sm:h-12 sm:px-7 sm:text-[15px]"
+                    >
+                      <Ticket className="h-4 w-4" />
+                      {isHost ? "Create an event" : "Host an event"}
+                    </button>
+                    {isHost ? (
+                      <Link
+                        href="/host-with-us"
+                        className="group flex items-center justify-center gap-1 text-[13px] font-semibold whitespace-nowrap text-white/70 transition hover:text-white sm:text-sm"
+                      >
+                        How hosting works
+                        <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                      </Link>
+                    ) : (
+                      <BecomeHostButton
+                        icon={
+                          <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                        }
+                        className="group flex items-center justify-center gap-1 text-[13px] font-semibold whitespace-nowrap text-white/70 transition hover:text-white sm:text-sm"
+                      />
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
+            </section>
           </div>
-        </section>
-      </div>
+        </>
+      )}
 
       <BecomeHostModal
         open={showBecomeHostModal}
